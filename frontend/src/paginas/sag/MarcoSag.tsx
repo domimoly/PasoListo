@@ -1,22 +1,22 @@
-import { Link } from 'react-router-dom';
+import { CircleHelp, FileText, Mail, TriangleAlert } from 'lucide-react';
 import Marco from '../../componentes/Marco';
 import { useAlertas } from './useAlertas';
 
 export default function MarcoSag() {
   const { datos } = useAlertas();
-  const altas = (datos ?? []).filter((a) => a.estado === 'ABIERTA' && a.nivel === 'ALTA');
-  const abiertas = (datos ?? []).filter((a) => a.estado !== 'RESUELTA').length;
+  const nuevas = (datos ?? []).filter((a) => a.estado === 'ABIERTA').length;
   return (
     <>
-      {altas.length > 0 && (
-        <div role="alert" className="bg-rojo text-[1.1875rem] font-bold text-sobre">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 px-6 py-2.5 lg:px-9">
-            <strong>{altas.length === 1 ? altas[0].titulo : `${altas.length} productos de riesgo alto`}</strong>
-            <Link to="/sag/alertas" className="py-1 underline underline-offset-2">Revisar ahora</Link>
-          </div>
-        </div>
-      )}
-      <Marco enlaces={[{ a: '/sag', texto: 'Declaraciones', exacto: true }, { a: '/sag/alertas', texto: abiertas ? `Alertas (${abiertas})` : 'Alertas' }, { a: '/sag/mensajes', texto: 'Mensajes' }, { a: '/sag/ayuda', texto: 'Ayuda' }]} />
+      <p role="status" className="sr-only">{nuevas > 0 && (nuevas === 1 ? 'Hay una alerta nueva.' : `Hay ${nuevas} alertas nuevas.`)}</p>
+      <Marco
+        perfil="/sag/perfil"
+        enlaces={[
+          { a: '/sag', texto: 'Declaraciones', icono: FileText, exacto: true },
+          { a: '/sag/alertas', texto: 'Alertas', icono: TriangleAlert, punto: nuevas > 0 },
+          { a: '/sag/mensajes', texto: 'Mensajes', icono: Mail },
+          { a: '/sag/ayuda', texto: 'Ayuda', icono: CircleHelp },
+        ]}
+      />
     </>
   );
 }

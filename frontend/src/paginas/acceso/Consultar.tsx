@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import Aviso, { Datos } from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
 import Estado from '../../componentes/Estado';
@@ -28,9 +27,8 @@ export default function Consultar() {
   };
 
   return (
-    <Portada>
-      <Link to="/" className="enlace self-start py-2">Volver</Link>
-      <h1 className="titulo mt-3">Consultar un folio</h1>
+    <Portada volver>
+      <h1 className="titulo">Consultar un folio</h1>
       <form onSubmit={enviar} noValidate className="mt-7 flex flex-col gap-5">
         <Campo etiqueta="Folio del trámite" placeholder="VH-482910" {...f.campo('folio')} />
         <Campo etiqueta="Documento de quien hizo el trámite" placeholder="12.345.678-5" {...f.campo('documento')} />

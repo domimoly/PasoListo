@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Baby, CircleHelp, FilePlus, Files, House, IdCard, Mail, ScanLine, Stamp } from 'lucide-react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Marco from './componentes/Marco';
 import Consultar from './paginas/acceso/Consultar';
 import CrearCuenta from './paginas/acceso/CrearCuenta';
@@ -7,6 +8,7 @@ import Entrar from './paginas/acceso/Entrar';
 import Recuperar from './paginas/acceso/Recuperar';
 import Ayuda from './paginas/Ayuda';
 import Mensajes from './paginas/Mensajes';
+import Perfil from './paginas/Perfil';
 import Portada from './paginas/acceso/Portada';
 import Controles from './paginas/control/Controles';
 import Identidad from './paginas/control/Identidad';
@@ -18,7 +20,6 @@ import FormularioSag from './paginas/pasajero/FormularioSag';
 import FormularioVehiculo from './paginas/pasajero/FormularioVehiculo';
 import MisTramites from './paginas/pasajero/MisTramites';
 import Nuevo from './paginas/pasajero/Nuevo';
-import Perfil from './paginas/pasajero/Perfil';
 import VerTramite from './paginas/pasajero/VerTramite';
 import Alertas from './paginas/sag/Alertas';
 import Declaracion from './paginas/sag/Declaracion';
@@ -36,21 +37,19 @@ function Solo({ rol, children }: { rol: Rol; children: ReactNode }) {
 }
 
 const PASAJERO = [
-  { a: '/tramites', texto: 'Mis trámites' },
-  { a: '/nuevo', texto: 'Iniciar un trámite' },
-  { a: '/mensajes', texto: 'Mensajes' },
-  { a: '/ayuda', texto: 'Ayuda' },
+  { a: '/tramites', texto: 'Mis trámites', icono: Files },
+  { a: '/nuevo', texto: 'Iniciar un trámite', icono: FilePlus },
+  { a: '/mensajes', texto: 'Mensajes', icono: Mail },
+  { a: '/ayuda', texto: 'Ayuda', icono: CircleHelp },
 ];
 
-const CUENTA = [{ a: '/perfil', texto: 'Mis datos' }];
-
 const CONTROL = [
-  { a: '/control', texto: 'Inicio', exacto: true },
-  { a: '/control/identidad', texto: 'Identidad' },
-  { a: '/control/menor', texto: 'Menores' },
-  { a: '/control/notarial', texto: 'Permisos' },
-  { a: '/control/tramite', texto: 'Trámites' },
-  { a: '/control/ayuda', texto: 'Ayuda' },
+  { a: '/control', texto: 'Inicio', icono: House, exacto: true },
+  { a: '/control/identidad', texto: 'Identidad', icono: IdCard },
+  { a: '/control/menor', texto: 'Menores', icono: Baby },
+  { a: '/control/notarial', texto: 'Permisos', icono: Stamp },
+  { a: '/control/tramite', texto: 'Trámites', icono: ScanLine },
+  { a: '/control/ayuda', texto: 'Ayuda', icono: CircleHelp },
 ];
 
 export default function App() {
@@ -60,12 +59,12 @@ export default function App() {
       {['/', '/funcionarios'].map((ruta) => (
         <Route key={ruta} path={ruta} element={sesion ? <Navigate to={INICIO[sesion.rol]} replace /> : <Entrar funcionario={ruta !== '/'} />} />
       ))}
-      {!sesion && <Route path="/ayuda" element={<Portada><Link to="/" className="enlace mb-3 self-start py-2">Volver</Link><Ayuda /></Portada>} />}
+      {!sesion && <Route path="/ayuda" element={<Portada volver><Ayuda /></Portada>} />}
       <Route path="/crear-cuenta" element={<CrearCuenta />} />
       <Route path="/recuperar" element={<Recuperar />} />
       <Route path="/consultar" element={<Consultar />} />
 
-      <Route element={<Solo rol="TURISTA"><Marco enlaces={PASAJERO} cuenta={CUENTA} /></Solo>}>
+      <Route element={<Solo rol="TURISTA"><Marco enlaces={PASAJERO} perfil="/perfil" /></Solo>}>
         <Route path="/tramites" element={<MisTramites />} />
         <Route path="/tramites/:folio" element={<VerTramite />} />
         <Route path="/nuevo" element={<Nuevo />} />
@@ -77,12 +76,13 @@ export default function App() {
         {sesion && <Route path="/ayuda" element={<Ayuda />} />}
       </Route>
 
-      <Route path="/control" element={<Solo rol="PDI"><Marco enlaces={CONTROL} /></Solo>}>
+      <Route path="/control" element={<Solo rol="PDI"><Marco enlaces={CONTROL} perfil="/control/perfil" /></Solo>}>
         <Route index element={<Controles />} />
         <Route path="identidad" element={<Identidad />} />
         <Route path="menor" element={<Menor />} />
         <Route path="notarial" element={<Notarial />} />
         <Route path="tramite" element={<Revisar />} />
+        <Route path="perfil" element={<Perfil />} />
         <Route path="ayuda" element={<Ayuda />} />
       </Route>
 
@@ -90,6 +90,7 @@ export default function App() {
         <Route index element={<Declaraciones />} />
         <Route path="declaraciones/:folio" element={<Declaracion />} />
         <Route path="alertas" element={<Alertas />} />
+        <Route path="perfil" element={<Perfil />} />
         <Route path="mensajes" element={<Mensajes />} />
         <Route path="ayuda" element={<Ayuda />} />
       </Route>

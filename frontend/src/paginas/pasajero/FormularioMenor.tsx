@@ -1,3 +1,4 @@
+import { Baby } from 'lucide-react';
 import Aviso from '../../componentes/Aviso';
 import Campo, { Opciones } from '../../componentes/Campo';
 import { COMPANIAS, CRUCES, documentosPara, PASOS } from '../../util/textos';
@@ -28,6 +29,7 @@ export default function FormularioMenor() {
 
   return (
     <Formulario
+      icono={Baby}
       titulo="Viaje de un menor"
       documentos={documentosPara({ tipo: 'MENOR', categoria: null, cruce: d.cruce, compania: d.compania }, f.sesion.nacionalidad)}
       aviso={f.aviso || f.fallo}

@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
+import { ArrowLeft, CircleHelp, Search } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import Accesibilidad from '../../componentes/Accesibilidad';
 import Logo from '../../componentes/Logo';
 
-export default function Portada({ children }: { children: ReactNode }) {
+const MAS = [
+  { a: '/consultar', texto: 'Consultar un folio', icono: Search },
+  { a: '/ayuda', texto: 'Ayuda', icono: CircleHelp },
+];
+
+export default function Portada({ volver = false, children }: { volver?: boolean; children: ReactNode }) {
+  const { pathname } = useLocation();
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <section className="relative flex flex-col justify-between gap-10 overflow-hidden bg-[#1d3557] px-6 pt-6 pb-28 text-white lg:w-[52%] lg:px-14 lg:pt-12 lg:pb-12">
@@ -20,11 +28,20 @@ export default function Portada({ children }: { children: ReactNode }) {
       </section>
       <div className="flex flex-1 flex-col px-6 lg:px-14">
         <div className="flex justify-end pt-3 lg:pt-6"><Accesibilidad className="font-semibold" /></div>
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
+          {volver && <Link to="/" className="enlace mb-3 flex items-center gap-2 self-start py-2"><ArrowLeft aria-hidden className="size-5" /> Volver</Link>}
+          {children}
+        </main>
+        <nav aria-label="Sin entrar a su cuenta" className="mx-auto flex w-full max-w-md flex-wrap gap-x-7 pb-3 lg:max-w-none lg:justify-end lg:pr-12">
+          {MAS.filter((x) => x.a !== pathname).map(({ a, texto, icono: Icono }) => (
+            <Link key={a} to={a} className="enlace flex items-center gap-2 py-2"><Icono aria-hidden className="size-5" /> {texto}</Link>
+          ))}
+        </nav>
         <footer className="mx-auto w-full max-w-md pb-6 text-sm text-gris">
           Proyecto académico con datos ficticios. No pertenece a Aduanas, a la PDI ni al SAG.
         </footer>
       </div>
+      <Accesibilidad flotante />
     </div>
   );
 }

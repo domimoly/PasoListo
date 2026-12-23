@@ -1,6 +1,8 @@
 import type { Tramite } from '../tipos';
-import { dia, documento } from '../util/textos';
+import { dia, documento, momento, nombreTramite } from '../util/textos';
 import { Datos } from './Aviso';
+import Estado from './Estado';
+import Icono, { dibujoTramite } from './Icono';
 
 const QUIEN = { VEHICULO: 'Conductor', SAG: 'Pasajero', MENOR: 'Adulto responsable' };
 
@@ -23,6 +25,20 @@ export function datosTramite(t: Tramite): [string, string][] {
   return filas.filter((f): f is [string, string] => Boolean(f[1]));
 }
 
+export function Encabezado({ t }: { t: Tramite }) {
+  return (
+    <div className="mt-3 flex items-start gap-4">
+      <Icono de={dibujoTramite(t)} />
+      <div>
+        <h1 className="titulo">{nombreTramite(t)}</h1>
+        <p className="mt-3 text-xl"><Estado valor={t.estado} /> <span className="text-gris">{t.folio}</span></p>
+      </div>
+    </div>
+  );
+}
+
 export default function FichaTramite({ t }: { t: Tramite }) {
-  return <Datos filas={datosTramite(t)} />;
+  const fechas: [string, string][] = [['Enviado', momento(t.creado)]];
+  if (t.revisado) fechas.push(['Revisado', `${momento(t.revisado)}, por ${t.revisadoPor}`]);
+  return <Datos filas={[...datosTramite(t), ...fechas]} />;
 }

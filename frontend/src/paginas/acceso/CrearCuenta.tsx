@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
 import type { Sesion } from '../../tipos';
@@ -34,9 +34,8 @@ export default function CrearCuenta() {
   };
 
   return (
-    <Portada>
-      <Link to="/" className="enlace self-start py-2">Volver</Link>
-      <h1 className="titulo mt-3">Crear una cuenta</h1>
+    <Portada volver>
+      <h1 className="titulo">Crear una cuenta</h1>
       <form onSubmit={enviar} noValidate className="mt-7 flex flex-col gap-5">
         <Campo etiqueta="Nombre completo" autoComplete="name" {...f.campo('nombre')} />
         <Campo etiqueta="RUN o pasaporte" placeholder="12.345.678-5" {...f.campo('documento')} />

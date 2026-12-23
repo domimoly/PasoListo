@@ -24,6 +24,12 @@ const llenar = async (campos: Record<string, string>) => {
   }
 };
 
+const BASE: Record<string, unknown> = {
+  '/control/turno': { controles: 3, conAlerta: 1, enInspeccion: 2 },
+  '/cuenta': { nombre: 'Persona de Prueba', documento: '11111111-1', paso: 'Chacalluta', accesoAnterior: null },
+};
+const responder = (rutas: Record<string, unknown> = {}) => servidor.mockImplementation((ruta) => [200, { ...BASE, ...rutas }[ruta] ?? []]);
+
 const envios = () => servidor.mock.calls.filter(([, metodo]) => metodo !== 'GET');
 
 const abrir = (ruta: string, rol?: Rol) => {
@@ -32,7 +38,8 @@ const abrir = (ruta: string, rol?: Rol) => {
 };
 
 beforeEach(() => {
-  servidor.mockReset().mockReturnValue([200, []]);
+  servidor.mockReset();
+  responder();
   vi.stubGlobal('fetch', async (url: string, o: RequestInit) => {
     const [estado, cuerpo] = servidor(url.replace('/api', ''), o.method!, o.body && JSON.parse(o.body as string));
     return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status: estado });
@@ -46,7 +53,7 @@ describe('Entrar', () => {
   };
 
   test('CP-001 entra con credenciales válidas y llega a la vista de su rol', async () => {
-    servidor.mockImplementation((ruta) => (ruta === '/acceso/entrar' ? [200, { token: 'x', nombre: 'Andrea', documento: '11111111-1', rol: 'PDI' }] : [200, []]));
+    responder({ '/acceso/entrar': { token: 'x', nombre: 'Andrea', documento: '11111111-1', rol: 'PDI' } });
     abrir('/');
     await boton('Funcionarios');
     await entrar('11.111.111-1', 'transito2026');
@@ -201,9 +208,10 @@ describe('Funcionario', () => {
 
   test('un vehículo con aviso de Argentina lo muestra antes de decidir', async () => {
     abrir('/control/tramite', 'PDI');
-    servidor.mockImplementation((ruta) => (ruta === '/control/tramites/AF123GT'
-      ? [200, { tramite: { folio: 'VH-1', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'AF123GT', documento: 'AAB123456' }, revisiones: [{ nombre: 'Aduana argentina', bien: false, detalle: 'Permiso vencido' }], transito: null }]
-      : [200, []]));
+    responder({ '/control/tramites/AF123GT': {
+      tramite: { folio: 'VH-1', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'AF123GT', documento: 'AAB123456', creado: '2026-12-01T10:00:00' },
+      revisiones: [{ nombre: 'Aduana argentina', bien: false, detalle: 'Permiso vencido' }], transito: null,
+    } });
     expect(document.activeElement).toBe(screen.getByLabelText('Folio o patente'));
     await u.keyboard('AF123GT{Enter}');
     expect(await screen.findByText('Permiso vencido')).toBeTruthy();
@@ -231,10 +239,13 @@ describe('Funcionario', () => {
     expect(screen.getByText(mensaje)).toBeTruthy();
   });
 
-  test('CP-022 al salir se cierra la sesión', async () => {
+  test('CP-022 al salir se pide confirmar y se cierra la sesión', async () => {
     abrir('/control', 'PDI');
-    await boton('Persona de Prueba');
     await boton('Cerrar sesión');
+    await boton('Cancelar');
+    expect(sessionStorage.length).toBe(1);
+    await boton('Cerrar sesión');
+    await boton('Sí, salir');
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy();
     expect(sessionStorage.length).toBe(0);
   });
@@ -265,7 +276,7 @@ describe('Pasajero', () => {
   test('un trámite rechazado se puede corregir', async () => {
     servidor.mockImplementation((ruta) => (ruta.endsWith('/corregir')
       ? [201, { folio: 'SAG-2', tipo: 'SAG' }]
-      : [200, { folio: 'SAG-1', tipo: 'SAG', estado: 'RECHAZADO', motivo: 'Sin certificado.', documento: '11111111-1', categoria: 'Producto', producto: 'Miel', cantidad: '1 kg' }]));
+      : [200, { folio: 'SAG-1', tipo: 'SAG', estado: 'RECHAZADO', motivo: 'Sin certificado.', documento: '11111111-1', categoria: 'Producto', producto: 'Miel', cantidad: '1 kg', creado: '2026-12-01T10:00:00' }]));
     abrir('/tramites/SAG-1', 'TURISTA');
     await u.click(await screen.findByRole('button', { name: 'Corregir y enviar de nuevo' }));
     expect(servidor).toHaveBeenCalledWith('/pasajero/tramites/SAG-1/corregir', 'POST', undefined);
@@ -296,8 +307,17 @@ describe('Menú', () => {
 });
 
 describe('Inspector SAG', () => {
+  const alerta = (estado: string) => ({ '/sag/alertas': [{ id: 1, nivel: 'ALTA', estado, titulo: 'Miel sin certificado', detalle: '', folio: 'SAG-1', pasajero: 'Mateo', paso: 'Chacalluta', creada: '2026-12-01T10:00:00' }] });
+
+  test.each([['ABIERTA', 'Alertas, hay alertas nuevas'], ['RESUELTA', 'Alertas']])('con una alerta %s el menú dice «%s»', async (estado, nombre) => {
+    responder(alerta(estado));
+    abrir('/sag/alertas', 'SAG');
+    await screen.findByText('Miel sin certificado');
+    expect(await screen.findByRole('link', { name: nombre })).toBeTruthy();
+  });
+
   test('una alerta escalada solo la resuelve el supervisor', async () => {
-    servidor.mockReturnValue([200, [{ id: 1, nivel: 'ALTA', estado: 'ESCALADA', titulo: 'Miel sin certificado', detalle: '', folio: 'SAG-1', pasajero: 'Mateo', paso: 'Chacalluta', creada: '2026-12-01T10:00:00' }]]);
+    responder(alerta('ESCALADA'));
     abrir('/sag/alertas', 'SAG');
     expect(await screen.findByText('La resuelve el supervisor regional.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Resolver' })).toBeNull();
@@ -320,11 +340,36 @@ describe('Permisos y accesibilidad', () => {
     expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
   });
 
-  test('el alto contraste se aplica y se recuerda', async () => {
+  const ajustar = async () => {
     abrir('/');
-    await boton('Accesibilidad');
-    await u.click(screen.getByLabelText(/Más contraste/));
+    await u.click(screen.getAllByRole('button', { name: 'Accesibilidad' })[0]);
+    await u.click(screen.getByRole('checkbox', { name: /Más contraste/ }));
     expect(document.documentElement.classList.contains('contraste')).toBe(true);
+  };
+
+  test('los cambios de accesibilidad se guardan con Guardar y se quitan con Restablecer', async () => {
+    await ajustar();
+    await boton('Guardar');
+    expect(screen.getByText('Guardamos sus cambios.')).toBeTruthy();
     expect(JSON.parse(localStorage.getItem('accesibilidad')!).contraste).toBe(true);
+    await u.click(screen.getAllByRole('button', { name: 'Accesibilidad' })[0]);
+    await boton('Restablecer');
+    expect(document.documentElement.classList.contains('contraste')).toBe(false);
+    expect(JSON.parse(localStorage.getItem('accesibilidad')!).contraste).toBe(false);
+  });
+
+  test('cerrar la ventana sin guardar deja la página como estaba', async () => {
+    await ajustar();
+    await boton('Cerrar');
+    expect(document.documentElement.classList.contains('contraste')).toBe(false);
+  });
+
+  test('Mis trámites muestra los datos de la cuenta', async () => {
+    responder({ '/pasajero/tramites': [{ folio: 'VH-482910', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'KJWP32', paso: 'Chacalluta', cruce: 'Salida del país', fecha: '2099-01-05', creado: '2026-12-01T10:00:00' }] });
+    abrir('/tramites', 'TURISTA');
+    expect(await screen.findByText('Nacionalidad')).toBeTruthy();
+    expect(screen.getByText('5 de enero de 2099')).toBeTruthy();
+    expect(screen.getByText('1 de 1')).toBeTruthy();
+    expect(screen.getByText('Primera vez')).toBeTruthy();
   });
 });

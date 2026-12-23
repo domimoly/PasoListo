@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { ArrowUpRight, Check, TriangleAlert } from 'lucide-react';
 import Aviso, { Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
+import Icono from '../../componentes/Icono';
 import type { Alerta } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -28,7 +30,9 @@ export default function Alertas() {
       {fallo && <div className="mt-5"><Aviso>{fallo}</Aviso></div>}
       <ul className="mt-7 border-t border-tinta">
         {orden.map((a) => (
-          <li key={a.id} className="flex flex-col gap-2 border-b border-tinta py-5">
+          <li key={a.id} className="flex gap-4 border-b border-tinta py-5">
+            <Icono de={a.estado === 'RESUELTA' ? Check : TriangleAlert} grave={a.estado === 'ABIERTA'} />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <h2 className="text-2xl font-bold">{a.titulo}</h2>
               <Estado valor={a.estado} />
@@ -47,9 +51,10 @@ export default function Alertas() {
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className="boton" onClick={() => setAbierta(a.id)}>Resolver</button>
-                {a.estado === 'ABIERTA' && <button type="button" className="boton-borde" onClick={() => enviar(`${a.id}/escalar`)}>Escalar al supervisor</button>}
+                {a.estado === 'ABIERTA' && <button type="button" className="boton-borde" onClick={() => enviar(`${a.id}/escalar`)}>Escalar al supervisor <ArrowUpRight aria-hidden className="size-5" /></button>}
               </div>
             ))}
+            </div>
           </li>
         ))}
         {!orden.length && <li className="py-8 text-lg text-gris">No hay alertas.</li>}

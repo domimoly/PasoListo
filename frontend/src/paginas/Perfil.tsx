@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import Aviso, { Espera } from '../../componentes/Aviso';
-import Campo from '../../componentes/Campo';
-import type { Sesion, Usuario } from '../../tipos';
-import { pedir } from '../../util/api';
-import { useSesion } from '../../util/sesion';
-import { documento, PAISES } from '../../util/textos';
-import { useDatos } from '../../util/useDatos';
-import { useFormulario } from '../../util/useFormulario';
-import { nombreValido } from '../../util/validaciones';
+import { KeyRound, Save } from 'lucide-react';
+import Aviso, { Datos, Espera } from '../componentes/Aviso';
+import Campo from '../componentes/Campo';
+import type { Sesion, Usuario } from '../tipos';
+import { pedir } from '../util/api';
+import { useSesion } from '../util/sesion';
+import { dia, documento, momento, PAISES, ROLES } from '../util/textos';
+import { useDatos } from '../util/useDatos';
+import { useFormulario } from '../util/useFormulario';
+import { nombreValido } from '../util/validaciones';
 
 const SIN_CLAVE = { actual: '', clave: '', repetida: '' };
 
@@ -40,7 +41,7 @@ function CambiarClave() {
       </div>
       {f.aviso && <Aviso>{f.aviso}</Aviso>}
       {listo && <Aviso tono="ok">Su contraseña quedó cambiada.</Aviso>}
-      <button type="submit" className="boton-borde min-h-14" disabled={f.enviando}>Cambiar contraseña</button>
+      <button type="submit" className="boton-borde min-h-14" disabled={f.enviando}><KeyRound aria-hidden className="size-5" /> Cambiar contraseña</button>
     </form>
   );
 }
@@ -57,6 +58,25 @@ export default function Perfil() {
   }, [datos, setDatos]);
 
   if (!datos) return <Espera error={error} reintentar={recargar} />;
+
+  const cuenta: [string, string][] = [
+    ['Documento', documento(datos.documento)],
+    ['Tipo de cuenta', sesion?.supervisor ? 'Supervisor SAG regional' : ROLES[datos.rol]],
+    ['Último acceso', datos.accesoAnterior ? momento(datos.accesoAnterior) : 'Primera vez'],
+    ['Cuenta creada', dia(datos.creado)],
+  ];
+  if (datos.paso) cuenta.splice(2, 0, ['Paso asignado', datos.paso]);
+
+  if (datos.rol !== 'TURISTA') {
+    return (
+      <>
+        <h1 className="titulo">Mis datos</h1>
+        <div className="mt-6 max-w-xl"><Datos filas={[['Nombre', datos.nombre], ...cuenta, ['Correo', datos.correo], ['Nacionalidad', datos.nacionalidad]]} /></div>
+        <p className="mt-4 text-gris">Su institución administra estos datos.</p>
+        <CambiarClave />
+      </>
+    );
+  }
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -75,14 +95,14 @@ export default function Perfil() {
   return (
     <>
       <h1 className="titulo">Mis datos</h1>
-      <p className="mt-3 text-lg text-gris">Documento {documento(datos.documento)}. No se puede cambiar.</p>
+      <div className="mt-6 max-w-xl"><Datos filas={cuenta} /></div>
       <form onSubmit={enviar} noValidate className="mt-8 flex max-w-xl flex-col gap-6">
         <Campo etiqueta="Nombre completo" {...f.campo('nombre')} />
         <Campo etiqueta="Correo" type="email" {...f.campo('correo')} />
         <Campo etiqueta="Nacionalidad" opciones={PAISES} {...f.campo('nacionalidad')} />
         {f.aviso && <Aviso>{f.aviso}</Aviso>}
         {guardado && <Aviso tono="ok">Sus datos quedaron guardados.</Aviso>}
-        <button type="submit" className="boton min-h-14" disabled={f.enviando}>Guardar</button>
+        <button type="submit" className="boton min-h-14" disabled={f.enviando}>Guardar <Save aria-hidden className="size-5" /></button>
       </form>
       <CambiarClave />
     </>

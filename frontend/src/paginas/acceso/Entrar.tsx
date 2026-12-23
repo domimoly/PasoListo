@@ -84,8 +84,6 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
       <div className="mt-3 flex flex-wrap gap-x-6">
         <Link to="/recuperar" className="enlace py-2">Olvidé mi contraseña</Link>
         {!funcionario && <Link to="/crear-cuenta" className="enlace py-2">Crear una cuenta</Link>}
-        {!funcionario && <Link to="/consultar" className="enlace py-2">Consultar un folio</Link>}
-        <Link to="/ayuda" className="enlace py-2">Ayuda</Link>
       </div>
       {Boolean(pruebas?.length) && (
         <section className="mt-8 border-t border-linea pt-4">

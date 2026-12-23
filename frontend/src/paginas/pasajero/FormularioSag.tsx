@@ -1,3 +1,4 @@
+import { Apple, PawPrint } from 'lucide-react';
 import Aviso from '../../componentes/Aviso';
 import Campo, { Opciones } from '../../componentes/Campo';
 import { ANIMALES, documentosPara, PAISES, PASOS, PRODUCTOS, RESTRINGIDOS } from '../../util/textos';
@@ -27,6 +28,7 @@ export default function FormularioSag() {
 
   return (
     <Formulario
+      icono={d.categoria === 'Producto' ? Apple : PawPrint}
       titulo="Declaración para el SAG"
       documentos={documentosPara({ tipo: 'SAG', categoria: d.categoria, cruce: null, compania: null }, f.sesion.nacionalidad)}
       aviso={f.aviso || f.fallo}

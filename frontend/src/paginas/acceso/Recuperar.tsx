@@ -46,9 +46,8 @@ export default function Recuperar() {
   }
 
   return (
-    <Portada>
-      <Link to="/" className="enlace self-start py-2">Volver</Link>
-      <h1 className="titulo mt-3">Recuperar contraseña</h1>
+    <Portada volver>
+      <h1 className="titulo">Recuperar contraseña</h1>
       {!enviado ? (
         <form onSubmit={pedirCodigo} noValidate className="mt-7 flex flex-col gap-5">
           <Campo etiqueta="RUN o pasaporte" placeholder="12.345.678-5" {...f.campo('documento')} />

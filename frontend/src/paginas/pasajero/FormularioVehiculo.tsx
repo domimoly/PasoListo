@@ -1,3 +1,4 @@
+import { Car } from 'lucide-react';
 import Campo, { Opciones } from '../../componentes/Campo';
 import { CRUCES, documentosPara, PAISES, PASOS, VEHICULOS } from '../../util/textos';
 import { errorCruce, patenteValida } from '../../util/validaciones';
@@ -26,6 +27,7 @@ export default function FormularioVehiculo() {
 
   return (
     <Formulario
+      icono={Car}
       titulo="Declarar un vehículo"
       documentos={documentosPara({ tipo: 'VEHICULO', categoria: null, cruce: d.cruce, compania: null }, f.sesion.nacionalidad)}
       aviso={f.aviso || f.fallo}

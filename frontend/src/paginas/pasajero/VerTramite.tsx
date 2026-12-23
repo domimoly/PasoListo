@@ -3,13 +3,13 @@ import { ArrowRight, Download } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Aviso, { Espera } from '../../componentes/Aviso';
-import Estado from '../../componentes/Estado';
-import FichaTramite from '../../componentes/FichaTramite';
+import Documentos from '../../componentes/Documentos';
+import FichaTramite, { Encabezado } from '../../componentes/FichaTramite';
 import type { Tramite } from '../../tipos';
 import { pedir } from '../../util/api';
 import { pdfTramite } from '../../util/pdf';
 import { useSesion } from '../../util/sesion';
-import { documentosPara, nombreTramite } from '../../util/textos';
+import { documentosPara } from '../../util/textos';
 import { useDatos } from '../../util/useDatos';
 
 export default function VerTramite() {
@@ -35,8 +35,7 @@ export default function VerTramite() {
   return (
     <>
       <Link to="/tramites" className="enlace self-start py-2">Mis trámites</Link>
-      <h1 className="titulo mt-3">{nombreTramite(t)}</h1>
-      <p className="mt-3 text-xl"><Estado valor={t.estado} /> <span className="text-gris">{t.folio}</span></p>
+      <Encabezado t={t} />
       {t.motivo && (
         <section className="mt-6 border-t-3 border-rojo pt-4">
           <h2 className="text-xl font-bold">Por qué se rechazó</h2>
@@ -56,7 +55,7 @@ export default function VerTramite() {
       </div>
       <section className="mt-8">
         <h2 className="text-xl font-bold">Lleve estos documentos</h2>
-        <ul className="mt-2 list-disc pl-5 text-lg leading-relaxed">{documentosPara(t, nacionalidad).map((d) => <li key={d}>{d}</li>)}</ul>
+        <Documentos lista={documentosPara(t, nacionalidad)} />
       </section>
       <button type="button" className="boton-borde mt-8 self-start" onClick={() => pdfTramite(t, nacionalidad)}>
         <Download aria-hidden className="size-5" /> {t.tipo === 'VEHICULO' ? 'Descargar formulario, dos copias' : 'Descargar comprobante'}

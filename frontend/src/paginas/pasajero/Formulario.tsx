@@ -1,9 +1,12 @@
 import type { FormEvent, ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
+import Documentos from '../../componentes/Documentos';
+import Icono from '../../componentes/Icono';
 
 type Props = {
+  icono: LucideIcon;
   titulo: string;
   documentos: string[];
   aviso: string;
@@ -13,7 +16,7 @@ type Props = {
   children: ReactNode;
 };
 
-export default function Formulario({ titulo, documentos, aviso, enviando, enviar, guardar, children }: Props) {
+export default function Formulario({ icono, titulo, documentos, aviso, enviando, enviar, guardar, children }: Props) {
   const alEnviar = (e: FormEvent) => {
     e.preventDefault();
     enviar();
@@ -21,12 +24,12 @@ export default function Formulario({ titulo, documentos, aviso, enviando, enviar
   return (
     <>
       <Link to="/nuevo" className="enlace self-start py-2">Volver</Link>
-      <h1 className="titulo mt-3">{titulo}</h1>
+      <div className="mt-3 flex items-start gap-4"><Icono de={icono} /><h1 className="titulo">{titulo}</h1></div>
       <form onSubmit={alEnviar} noValidate className="mt-8 flex max-w-2xl flex-col gap-6">
         {children}
         <section className="bg-fondo p-5">
           <h2 className="text-lg font-bold">Lleve estos documentos</h2>
-          <ul className="mt-2 list-disc pl-5 leading-relaxed">{documentos.map((d) => <li key={d}>{d}</li>)}</ul>
+          <Documentos lista={documentos} />
         </section>
         {aviso && <Aviso>{aviso}</Aviso>}
         <div className="flex flex-col gap-3 sm:flex-row">

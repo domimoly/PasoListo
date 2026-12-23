@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Car, FileText, Router, Search, TriangleAlert, Truck, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Espera } from '../../componentes/Aviso';
 import Barras, { Reparto } from '../../componentes/Barras';
@@ -10,10 +10,10 @@ import { useDatos } from '../../util/useDatos';
 
 const HOY = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 
-function Cifra({ valor, nombre, nota }: { valor: ReactNode; nombre: string; nota?: string }) {
+function Cifra({ icono: Icono, valor, nombre, nota }: { icono: LucideIcon; valor: ReactNode; nombre: string; nota?: string }) {
   return (
     <div className="min-w-[min(10rem,100%)] flex-1 border-t-2 border-tinta pt-2">
-      <dt className="text-gris">{nombre}</dt>
+      <dt className="flex items-center gap-2 text-gris"><Icono aria-hidden className="size-5 shrink-0" /> {nombre}</dt>
       <dd className="text-4xl font-extrabold tracking-tight">{valor}</dd>
       {nota && <dd className="text-gris">{nota}</dd>}
     </div>
@@ -25,11 +25,11 @@ export default function Resumen() {
   if (!r) return <div className="px-6 py-8 lg:px-9"><h1 className="titulo">Resumen</h1><Espera error={error} reintentar={recargar} /></div>;
 
   const pendientes = [
-    { a: 'alertas', total: r.alertas, uno: 'alerta sin resolver', varios: 'alertas sin resolver' },
-    { a: 'transitos', total: r.enInspeccion, uno: 'tránsito en inspección', varios: 'tránsitos en inspección' },
-    { a: 'vehiculos', total: r.vehiculosPendientes, uno: 'vehículo por revisar', varios: 'vehículos por revisar' },
-    { a: 'declaraciones', total: r.declaracionesPendientes, uno: 'declaración SAG por revisar', varios: 'declaraciones SAG por revisar' },
-    { a: 'dispositivos', total: r.dispositivos - r.dispositivosEnLinea, uno: 'dispositivo sin respuesta', varios: 'dispositivos sin respuesta' },
+    { a: 'alertas', icono: TriangleAlert, total: r.alertas, uno: 'alerta sin resolver', varios: 'alertas sin resolver' },
+    { a: 'transitos', icono: Search, total: r.enInspeccion, uno: 'tránsito en inspección', varios: 'tránsitos en inspección' },
+    { a: 'vehiculos', icono: Car, total: r.vehiculosPendientes, uno: 'vehículo por revisar', varios: 'vehículos por revisar' },
+    { a: 'declaraciones', icono: FileText, total: r.declaracionesPendientes, uno: 'declaración SAG por revisar', varios: 'declaraciones SAG por revisar' },
+    { a: 'dispositivos', icono: Router, total: r.dispositivos - r.dispositivosEnLinea, uno: 'dispositivo sin respuesta', varios: 'dispositivos sin respuesta' },
   ].filter((p) => p.total > 0);
   const diferencia = r.transitosHoy - r.transitosAyer;
 
@@ -40,10 +40,10 @@ export default function Resumen() {
         <p className="mt-3 text-lg text-gris first-letter:uppercase">{HOY.format(new Date())}. Se actualiza cada 30 segundos.</p>
       </div>
       <dl className="flex flex-wrap gap-6">
-        <Cifra valor={numero(r.transitosHoy)} nombre="Tránsitos hoy" nota={diferencia === 0 ? 'Igual que ayer a esta hora' : `${Math.abs(diferencia)} ${diferencia > 0 ? 'más' : 'menos'} que ayer a esta hora`} />
-        <Cifra valor={numero(r.enInspeccion)} nombre="En inspección" />
-        <Cifra valor={numero(r.alertas)} nombre="Alertas abiertas" />
-        <Cifra valor={`${r.dispositivosEnLinea} de ${r.dispositivos}`} nombre="Dispositivos en línea" />
+        <Cifra icono={Truck} valor={numero(r.transitosHoy)} nombre="Tránsitos hoy" nota={diferencia === 0 ? 'Igual que ayer a esta hora' : `${Math.abs(diferencia)} ${diferencia > 0 ? 'más' : 'menos'} que ayer a esta hora`} />
+        <Cifra icono={Search} valor={numero(r.enInspeccion)} nombre="En inspección" />
+        <Cifra icono={TriangleAlert} valor={numero(r.alertas)} nombre="Alertas abiertas" />
+        <Cifra icono={Router} valor={`${r.dispositivosEnLinea} de ${r.dispositivos}`} nombre="Dispositivos en línea" />
       </dl>
       <div className="flex flex-wrap gap-x-12 gap-y-10">
         <section className="min-w-0 flex-[3_1_min(30rem,100%)]">
@@ -56,7 +56,8 @@ export default function Resumen() {
             {pendientes.map((p) => (
               <li key={p.a} className="border-b border-linea">
                 <Link to={p.a} className="flex min-h-12 items-center gap-3 hover:text-azul">
-                  <strong className="w-9 text-2xl font-extrabold">{p.total}</strong>
+                  <p.icono aria-hidden className="size-5 shrink-0" />
+                  <strong className="min-w-7 text-2xl font-extrabold">{p.total}</strong>
                   <span className="flex-1">{p.total === 1 ? p.uno : p.varios}</span>
                   <ArrowRight aria-hidden className="size-5" />
                 </Link>

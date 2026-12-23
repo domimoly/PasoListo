@@ -11,6 +11,8 @@ export type Usuario = {
   correo: string;
   nacionalidad: string;
   nacimiento: string | null;
+  paso: string | null;
+  accesoAnterior: string | null;
   rol: Rol;
   activo: boolean;
   creado: string;
@@ -65,6 +67,8 @@ export type Control = {
   funcionario: string;
   fecha: string;
 };
+
+export type Turno = { controles: number; conAlerta: number; enInspeccion: number };
 
 export type Alerta = {
   id: number;
