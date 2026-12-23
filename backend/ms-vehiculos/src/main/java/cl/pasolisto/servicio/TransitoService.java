@@ -1,12 +1,15 @@
 package cl.pasolisto.servicio;
 
-import cl.pasolisto.config.ErrorApi;
-import cl.pasolisto.dto.Informes;
-import cl.pasolisto.dto.Solicitudes;
-import cl.pasolisto.modelo.EstadoTransito;
+import cl.pasolisto.comun.Auditor;
+import cl.pasolisto.comun.Cruce;
+import cl.pasolisto.comun.ErrorApi;
+import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Pase;
+import cl.pasolisto.comun.Validador;
+import cl.pasolisto.dto.Transitos;
 import cl.pasolisto.modelo.Evento;
+import cl.pasolisto.modelo.Sentido;
 import cl.pasolisto.modelo.Transito;
-import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.TransitoRepository;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -28,26 +31,26 @@ public class TransitoService {
     private static final int POR_PAGINA = 12;
 
     private final TransitoRepository transitos;
-    private final AuditoriaService auditoria;
+    private final Auditor auditor;
 
-    public Informes.Pagina<Transito> buscar(String paso, EstadoTransito estado, String texto, int pagina) {
+    public Transitos.Pagina buscar(String paso, EstadoTransito estado, String texto, int pagina) {
         String filtro = Validador.vacio(texto) ? null : "%" + texto.trim().toLowerCase(Locale.ROOT) + "%";
         Page<Transito> p = transitos.buscar(Validador.vacio(paso) ? null : paso, estado, filtro,
                 PageRequest.of(Math.max(pagina, 0), POR_PAGINA));
-        return new Informes.Pagina<>(p.getContent(), p.getTotalElements(), p.getNumber(), p.getTotalPages());
+        return new Transitos.Pagina(p.getContent(), p.getTotalElements(), p.getNumber(), p.getTotalPages());
     }
 
     @Transactional(readOnly = true)
-    public Informes.Detalle detalle(Long id) {
+    public Transitos.Detalle detalle(Long id) {
         Transito t = existente(id);
         var eventos = t.getEventos().stream()
                 .sorted(Comparator.comparing(Evento::getHora).reversed()).toList();
-        return new Informes.Detalle(t, eventos);
+        return new Transitos.Detalle(t, eventos);
     }
 
     @Transactional
-    public Informes.Detalle registrar(Usuario admin, Solicitudes.NuevoTransito datos) {
-        String patente = TramiteService.limpiarPatente(datos.patente());
+    public Transitos.Detalle registrar(Pase admin, Transitos.Nuevo datos) {
+        String patente = Validador.limpiarPatente(datos.patente());
         if (!Validador.patente(null, patente)) throw ErrorApi.campos(Map.of("patente", "La patente tiene entre 5 y 8 letras o números."));
         LocalDateTime ahora = LocalDateTime.now();
         Transito t = new Transito();
@@ -62,10 +65,10 @@ public class TransitoService {
         t.setPersonas(1);
         t.setFecha(ahora);
         t.setEstado(EstadoTransito.EN_TRANSITO);
-        t.agregar(ahora, "Ingreso a la fila", datos.paso() + ", registrado por " + admin.getNombre() + ".", false);
+        t.agregar(ahora, "Ingreso a la fila", datos.paso() + ", registrado por " + admin.nombre() + ".", false);
         transitos.save(t);
         t.setManifiesto("PL-%d-%05d".formatted(ahora.getYear(), t.getId()));
-        auditoria.anotar(admin, "Registró un tránsito", t.getManifiesto());
+        auditor.anotar(admin, "Registró un tránsito", t.getManifiesto());
         return detalle(t.getId());
     }
 
@@ -74,18 +77,18 @@ public class TransitoService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Informes.Detalle> porManifiesto(String manifiesto) {
+    public Optional<Transitos.Detalle> porManifiesto(String manifiesto) {
         return transitos.findFirstByManifiesto(manifiesto).map(t -> detalle(t.getId()));
     }
 
     @Transactional(readOnly = true)
-    public Optional<Informes.Detalle> abierto(String patente) {
+    public Optional<Transitos.Detalle> abierto(String patente) {
         return transitos.findFirstByPatenteAndEstadoInOrderByFechaDesc(patente, List.of(EstadoTransito.EN_TRANSITO, EstadoTransito.INSPECCION))
                 .map(t -> detalle(t.getId()));
     }
 
     @Transactional
-    public Informes.Detalle cambiar(Usuario quien, Long id, EstadoTransito estado) {
+    public Transitos.Detalle cambiar(Pase quien, Long id, EstadoTransito estado) {
         Transito t = existente(id);
         if (t.getEstado() == EstadoTransito.APROBADO || t.getEstado() == EstadoTransito.RECHAZADO) {
             throw ErrorApi.invalido("Este tránsito ya terminó.");
@@ -101,10 +104,16 @@ public class TransitoService {
             case INSPECCION -> "Enviado a inspección";
             case EN_TRANSITO -> "Vuelve a la fila";
         };
-        t.agregar(ahora, titulo, "Registrado por " + quien.getNombre() + ".", estado == EstadoTransito.RECHAZADO);
+        t.agregar(ahora, titulo, "Registrado por " + quien.nombre() + ".", estado == EstadoTransito.RECHAZADO);
         transitos.saveAndFlush(t);
-        auditoria.anotar(quien, titulo, t.getManifiesto());
+        auditor.anotar(quien, titulo, t.getManifiesto());
         return detalle(id);
+    }
+
+    public List<Cruce> cruces(LocalDateTime desde, LocalDateTime hasta) {
+        return transitos.findByFechaBetween(desde, hasta).stream()
+                .map(t -> new Cruce(t.getFecha(), t.getPaso(), t.getSentido() == Sentido.INGRESO, t.getPersonas(), t.getEstado(), t.getMinutos(),
+                        t.getToneladas() == null ? 0 : t.getToneladas().doubleValue())).toList();
     }
 
     private Transito existente(Long id) {

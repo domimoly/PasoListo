@@ -1,6 +1,6 @@
 package cl.pasolisto.repositorio;
 
-import cl.pasolisto.modelo.EstadoTransito;
+import cl.pasolisto.comun.EstadoTransito;
 import cl.pasolisto.modelo.Transito;
 import java.time.LocalDateTime;
 import java.util.Collection;

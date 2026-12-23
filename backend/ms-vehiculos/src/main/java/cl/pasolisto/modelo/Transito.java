@@ -1,5 +1,6 @@
 package cl.pasolisto.modelo;
 
+import cl.pasolisto.comun.EstadoTransito;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
