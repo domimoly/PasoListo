@@ -16,7 +16,7 @@ public interface TramiteRepository extends JpaRepository<Tramite, Long> {
 
     boolean existsByFolio(String folio);
 
-    List<Tramite> findByUsuarioIdOrderByCreadoDesc(Long usuarioId);
+    List<Tramite> findByDocumentoOrderByCreadoDesc(String documento);
 
     List<Tramite> findByTipoAndEstadoNotOrderByCreadoDesc(TipoTramite tipo, EstadoTramite estado);
 

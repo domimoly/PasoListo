@@ -1,19 +1,16 @@
 package cl.pasolisto.modelo;
 
-import cl.pasolisto.seguridad.CampoCifrado;
+import cl.pasolisto.comun.CampoCifrado;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.LocalDate;
@@ -22,7 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(indexes = {@Index(columnList = "patente"), @Index(columnList = "estado")})
+@Table(indexes = {@Index(columnList = "patente"), @Index(columnList = "estado"), @Index(columnList = "documento")})
 @Getter
 @Setter
 public class Tramite {
@@ -42,9 +39,12 @@ public class Tramite {
     @Column(nullable = false, length = 20)
     private EstadoTramite estado;
 
-    @JsonIgnore
-    @ManyToOne(optional = false, fetch = FetchType.EAGER)
-    private Usuario usuario;
+    @Column(nullable = false, length = 20)
+    private String documento;
+
+    @Convert(converter = CampoCifrado.class)
+    @Column(nullable = false, length = 400)
+    private String pasajero;
 
     private String paso;
     private String cruce;
@@ -88,14 +88,4 @@ public class Tramite {
     @JsonIgnore
     @Version
     private Long version;
-
-    @JsonProperty
-    public String pasajero() {
-        return usuario.getNombre();
-    }
-
-    @JsonProperty
-    public String documento() {
-        return usuario.getDocumento();
-    }
 }

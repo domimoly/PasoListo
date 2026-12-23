@@ -1,8 +1,8 @@
 package cl.pasolisto.controlador;
 
+import cl.pasolisto.comun.Pase;
 import cl.pasolisto.dto.Solicitudes;
 import cl.pasolisto.modelo.Tramite;
-import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.servicio.TramiteService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -27,35 +27,35 @@ public class PasajeroController {
     private final TramiteService tramites;
 
     @GetMapping
-    List<Tramite> mios(@AuthenticationPrincipal Usuario usuario) {
+    List<Tramite> mios(@AuthenticationPrincipal Pase usuario) {
         return tramites.deUsuario(usuario);
     }
 
     @GetMapping("/{folio}")
-    Tramite uno(@AuthenticationPrincipal Usuario usuario, @PathVariable String folio) {
+    Tramite uno(@AuthenticationPrincipal Pase usuario, @PathVariable String folio) {
         return tramites.propio(usuario, folio);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Tramite crear(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Solicitudes.DatosTramite datos) {
+    Tramite crear(@AuthenticationPrincipal Pase usuario, @Valid @RequestBody Solicitudes.DatosTramite datos) {
         return tramites.guardar(usuario, null, datos);
     }
 
     @PutMapping("/{folio}")
-    Tramite continuar(@AuthenticationPrincipal Usuario usuario, @PathVariable String folio, @Valid @RequestBody Solicitudes.DatosTramite datos) {
+    Tramite continuar(@AuthenticationPrincipal Pase usuario, @PathVariable String folio, @Valid @RequestBody Solicitudes.DatosTramite datos) {
         return tramites.guardar(usuario, folio, datos);
     }
 
     @PostMapping("/{folio}/corregir")
     @ResponseStatus(HttpStatus.CREATED)
-    Tramite corregir(@AuthenticationPrincipal Usuario usuario, @PathVariable String folio) {
+    Tramite corregir(@AuthenticationPrincipal Pase usuario, @PathVariable String folio) {
         return tramites.corregir(usuario, folio);
     }
 
     @DeleteMapping("/{folio}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void eliminar(@AuthenticationPrincipal Usuario usuario, @PathVariable String folio) {
+    void eliminar(@AuthenticationPrincipal Pase usuario, @PathVariable String folio) {
         tramites.eliminar(usuario, folio);
     }
 }

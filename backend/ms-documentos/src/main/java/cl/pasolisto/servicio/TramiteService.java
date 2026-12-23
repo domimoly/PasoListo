@@ -1,12 +1,16 @@
 package cl.pasolisto.servicio;
 
-import cl.pasolisto.config.ErrorApi;
+import cl.pasolisto.comun.Auditor;
+import cl.pasolisto.comun.Cruce;
+import cl.pasolisto.comun.ErrorApi;
+import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Pase;
+import cl.pasolisto.comun.Rol;
+import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Solicitudes;
 import cl.pasolisto.modelo.EstadoTramite;
-import cl.pasolisto.modelo.Rol;
 import cl.pasolisto.modelo.TipoTramite;
 import cl.pasolisto.modelo.Tramite;
-import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.TramiteRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,12 +34,11 @@ public class TramiteService {
     private static final Map<TipoTramite, String> PREFIJOS = Map.of(TipoTramite.VEHICULO, "VH-", TipoTramite.SAG, "SAG-", TipoTramite.MENOR, "ME-");
 
     private final TramiteRepository tramites;
-    private final AlertaService alertas;
-    private final AuditoriaService auditoria;
-    private final CorreoService correos;
+    private final Auditor auditor;
+    private final AvisoService avisos;
 
-    public List<Tramite> deUsuario(Usuario usuario) {
-        return tramites.findByUsuarioIdOrderByCreadoDesc(usuario.getId());
+    public List<Tramite> deUsuario(Pase usuario) {
+        return tramites.findByDocumentoOrderByCreadoDesc(usuario.documento());
     }
 
     public List<Tramite> enviados(TipoTramite tipo) {
@@ -43,8 +46,9 @@ public class TramiteService {
     }
 
     @Transactional
-    public Tramite guardar(Usuario usuario, String folio, Solicitudes.DatosTramite datos) {
+    public Tramite guardar(Pase usuario, String folio, Solicitudes.DatosTramite datos) {
         Tramite t = folio == null ? nuevo(usuario, datos.tipo()) : borrador(usuario, folio);
+        t.setPasajero(usuario.nombre());
         copiar(t, datos);
         if (!datos.borrador()) {
             Map<String, String> errores = revisar(t, usuario);
@@ -53,15 +57,14 @@ public class TramiteService {
         t.setEstado(datos.borrador() ? EstadoTramite.BORRADOR : EstadoTramite.PENDIENTE);
         tramites.save(t);
         if (!datos.borrador()) {
-            alertas.revisar(t);
-            auditoria.anotar(usuario, "Envió un trámite", t.getFolio());
-            correos.recibido(t);
+            auditor.anotar(usuario, "Envió un trámite", t.getFolio());
+            avisos.recibido(t);
         }
         return t;
     }
 
     @Transactional
-    public Tramite corregir(Usuario usuario, String folio) {
+    public Tramite corregir(Pase usuario, String folio) {
         Tramite rechazado = propio(usuario, folio);
         if (rechazado.getEstado() != EstadoTramite.RECHAZADO) throw ErrorApi.invalido("Solo se corrigen los trámites rechazados.");
         Tramite t = nuevo(usuario, rechazado.getTipo());
@@ -72,7 +75,7 @@ public class TramiteService {
     }
 
     @Transactional
-    public void eliminar(Usuario usuario, String folio) {
+    public void eliminar(Pase usuario, String folio) {
         tramites.delete(borrador(usuario, folio));
     }
 
@@ -82,15 +85,15 @@ public class TramiteService {
                 .orElseThrow(() -> ErrorApi.noExiste("No hay ningún trámite con ese folio. Revise que esté completo, por ejemplo VH-482910."));
     }
 
-    public Tramite propio(Usuario usuario, String folio) {
+    public Tramite propio(Pase usuario, String folio) {
         return tramites.findByFolio(folio)
-                .filter(t -> t.getUsuario().getId().equals(usuario.getId()))
+                .filter(t -> t.getDocumento().equals(usuario.documento()))
                 .orElseThrow(() -> ErrorApi.noExiste("No encontramos ese trámite en su cuenta."));
     }
 
     public Tramite consultar(Solicitudes.BuscarFolio datos) {
         return tramites.findByFolio(datos.folio().trim().toUpperCase(Locale.ROOT))
-                .filter(t -> t.getEstado() != EstadoTramite.BORRADOR && t.documento().equals(Validador.normalizar(datos.documento())))
+                .filter(t -> t.getEstado() != EstadoTramite.BORRADOR && t.getDocumento().equals(Validador.normalizar(datos.documento())))
                 .orElseThrow(() -> ErrorApi.noExiste("No hay ningún trámite con ese folio y ese documento. Revise los dos datos."));
     }
 
@@ -99,31 +102,52 @@ public class TramiteService {
     }
 
     @Transactional
-    public Tramite decidir(Usuario funcionario, String folio, Solicitudes.Decision decision) {
+    public Tramite decidir(Pase funcionario, String folio, Solicitudes.Decision decision) {
         Tramite t = buscar(folio);
-        if ((t.getTipo() == TipoTramite.SAG) != (funcionario.getRol() == Rol.SAG)) {
+        if ((t.getTipo() == TipoTramite.SAG) != (funcionario.rol() == Rol.SAG)) {
             throw ErrorApi.noExiste(t.getTipo() == TipoTramite.SAG ? "Esa declaración la revisa el SAG." : "Ese trámite lo revisa la PDI.");
         }
         if (t.getEstado() != EstadoTramite.PENDIENTE) throw ErrorApi.invalido("Este trámite ya fue revisado.");
         if (!decision.aprobar() && Validador.vacio(decision.motivo())) {
             throw ErrorApi.campos(Map.of("motivo", "Explique el motivo para que el pasajero sepa qué corregir."));
         }
-        if (t.getTipo() == TipoTramite.SAG) alertas.exigirSupervisor(t, funcionario);
         t.setEstado(decision.aprobar() ? EstadoTramite.APROBADO : EstadoTramite.RECHAZADO);
         t.setMotivo(decision.aprobar() ? null : decision.motivo().trim());
-        t.setRevisadoPor(funcionario.getNombre());
+        t.setRevisadoPor(funcionario.nombre());
         t.setRevisado(LocalDateTime.now());
-        if (t.getTipo() == TipoTramite.SAG) {
-            alertas.cerrarPorTramite(t, funcionario, decision.aprobar() ? "Ingreso autorizado" : "Ingreso rechazado");
-        }
-        auditoria.anotar(funcionario, decision.aprobar() ? "Aprobó un trámite" : "Rechazó un trámite", t.getFolio());
-        correos.revisado(t);
+        auditor.anotar(funcionario, decision.aprobar() ? "Aprobó un trámite" : "Rechazó un trámite", t.getFolio());
+        avisos.revisado(t);
         return tramites.save(t);
     }
 
-    private Tramite nuevo(Usuario usuario, TipoTramite tipo) {
+    @Transactional
+    public void retener(String folio, String accion, String inspector) {
+        tramites.findByFolio(folio).filter(t -> t.getEstado() == EstadoTramite.PENDIENTE).ifPresent(t -> {
+            t.setEstado(EstadoTramite.RECHAZADO);
+            t.setMotivo(accion + " del producto: no tenía certificado sanitario.");
+            t.setRevisadoPor(inspector);
+            t.setRevisado(LocalDateTime.now());
+            tramites.save(t);
+            avisos.revisado(t);
+        });
+    }
+
+    public long pendientes(TipoTramite tipo) {
+        return tramites.countByTipoAndEstado(tipo, EstadoTramite.PENDIENTE);
+    }
+
+    public List<Cruce> cruces(LocalDateTime desde, LocalDateTime hasta) {
+        return tramites.findByTipoAndEstadoNotAndCreadoBetween(TipoTramite.SAG, EstadoTramite.BORRADOR, desde, hasta).stream()
+                .map(t -> new Cruce(t.getCreado(), t.getPaso(), true, 1, switch (t.getEstado()) {
+                    case APROBADO -> EstadoTransito.APROBADO;
+                    case RECHAZADO -> EstadoTransito.RECHAZADO;
+                    default -> EstadoTransito.INSPECCION;
+                }, null, 0)).toList();
+    }
+
+    private Tramite nuevo(Pase usuario, TipoTramite tipo) {
         Tramite t = new Tramite();
-        t.setUsuario(usuario);
+        t.setDocumento(usuario.documento());
         t.setTipo(tipo);
         String folio;
         do {
@@ -133,7 +157,7 @@ public class TramiteService {
         return t;
     }
 
-    private Tramite borrador(Usuario usuario, String folio) {
+    private Tramite borrador(Pase usuario, String folio) {
         Tramite t = propio(usuario, folio);
         if (t.getEstado() != EstadoTramite.BORRADOR) throw ErrorApi.invalido("Este trámite ya fue enviado y no se puede cambiar.");
         return t;
@@ -144,7 +168,7 @@ public class TramiteService {
         t.setCruce(d.cruce());
         t.setFecha(d.fecha());
         if (t.getTipo() == TipoTramite.VEHICULO) {
-            t.setPatente(limpiarPatente(d.patente()));
+            t.setPatente(Validador.limpiarPatente(d.patente()));
             t.setPaisPatente(d.paisPatente());
             t.setTipoVehiculo(d.tipoVehiculo());
             t.setMarca(d.marca());
@@ -171,7 +195,7 @@ public class TramiteService {
         }
     }
 
-    private Map<String, String> revisar(Tramite t, Usuario usuario) {
+    private Map<String, String> revisar(Tramite t, Pase usuario) {
         Map<String, String> e = new LinkedHashMap<>();
         if (Validador.vacio(t.getPaso())) e.put("paso", "Elija el paso fronterizo.");
         if (Validador.vacio(t.getCruce())) e.put("cruce", "Elija si sale o entra al país.");
@@ -199,13 +223,13 @@ public class TramiteService {
                 e.put("numeroCertificado", "El número de certificado tiene al menos 5 letras o números.");
             }
             if (Validador.vacio(t.getPaisOrigen())) e.put("paisOrigen", "Elija el país de origen.");
-            if (animal && usuario.getNacimiento() != null && Validador.edad(usuario.getNacimiento()) < 18) {
+            if (animal && usuario.nacimiento() != null && Validador.edad(usuario.nacimiento()) < 18) {
                 e.put("categoria", "Solo una persona mayor de 18 años puede declarar un animal.");
             }
         } else {
             if (!Validador.nombre(t.getMenor())) e.put("menor", "Escriba el nombre completo, sin números.");
             if (!Validador.documento(t.getDocumentoMenor())) e.put("documentoMenor", "Use un RUN como 12.345.678-5 o un pasaporte.");
-            else if (t.getDocumentoMenor().equals(usuario.getDocumento())) e.put("documentoMenor", "Es el mismo documento de su cuenta.");
+            else if (t.getDocumentoMenor().equals(usuario.documento())) e.put("documentoMenor", "Es el mismo documento de su cuenta.");
             if (t.getNacimientoMenor() == null) e.put("nacimientoMenor", "Elija la fecha de nacimiento.");
             else if (t.getNacimientoMenor().isAfter(LocalDate.now())) e.put("nacimientoMenor", "La fecha de nacimiento no puede ser futura.");
             else if (Validador.edad(t.getNacimientoMenor()) >= 18) e.put("nacimientoMenor", "La persona debe ser menor de 18 años.");
@@ -216,9 +240,5 @@ public class TramiteService {
             }
         }
         return e;
-    }
-
-    static String limpiarPatente(String patente) {
-        return patente == null ? null : patente.replaceAll("[\\s·-]", "").toUpperCase(Locale.ROOT);
     }
 }
