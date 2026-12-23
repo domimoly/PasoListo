@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 where java >nul 2>nul || (echo Falta instalar Java 17 o superior. & pause & exit /b 1)
 where npm >nul 2>nul || (echo Falta instalar Node.js 22 o superior. & pause & exit /b 1)
-netstat -ano | findstr /r /c:":8080 .*LISTENING" >nul && (echo PasoListo ya esta abierto en http://localhost:8080, o el puerto 8080 esta ocupado. & pause & exit /b 1)
+curl -s -o nul http://localhost:8080 && (echo PasoListo ya esta abierto en http://localhost:8080 o ese puerto esta ocupado. & pause & exit /b 1)
 
 echo [1 de 3] Preparando la pagina...
 if not exist frontend\node_modules call npm --prefix frontend ci || (pause & exit /b 1)
