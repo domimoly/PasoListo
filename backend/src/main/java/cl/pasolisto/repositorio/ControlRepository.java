@@ -12,5 +12,9 @@ public interface ControlRepository extends JpaRepository<Control, Long> {
 
     List<Control> findTop200ByOrderByFechaDesc();
 
+    long countByFuncionarioAndFechaAfter(String funcionario, LocalDateTime desde);
+
+    long countByFuncionarioAndAprobadoFalseAndFechaAfter(String funcionario, LocalDateTime desde);
+
     List<Control> findTop10ByFuncionarioOrderByFechaDesc(String funcionario);
 }

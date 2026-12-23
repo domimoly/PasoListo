@@ -111,6 +111,7 @@ public class DatosDemo implements CommandLineRunner {
         u.setNacimiento(LocalDate.of(1990, 5, 14));
         u.setRol(rol);
         u.setClave(cifrada);
+        u.setUltimoAcceso(LocalDate.now().minusDays(1).atTime(18, 20));
         if (rol == Rol.PDI) u.setPaso(PASOS[0]);
         return usuarios.save(u);
     }

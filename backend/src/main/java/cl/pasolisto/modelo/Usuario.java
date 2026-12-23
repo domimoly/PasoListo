@@ -59,5 +59,10 @@ public class Usuario {
     @JsonIgnore
     private Instant claveCambiada;
 
+    private LocalDateTime accesoAnterior;
+
+    @JsonIgnore
+    private LocalDateTime ultimoAcceso;
+
     private LocalDateTime creado = LocalDateTime.now();
 }

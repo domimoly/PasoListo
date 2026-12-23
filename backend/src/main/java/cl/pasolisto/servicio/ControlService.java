@@ -1,14 +1,18 @@
 package cl.pasolisto.servicio;
 
 import cl.pasolisto.config.ErrorApi;
+import cl.pasolisto.dto.Informes;
 import cl.pasolisto.dto.Solicitudes;
 import cl.pasolisto.modelo.Control;
+import cl.pasolisto.modelo.EstadoTransito;
 import cl.pasolisto.modelo.TipoControl;
 import cl.pasolisto.modelo.Tramite;
 import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.ControlRepository;
+import cl.pasolisto.repositorio.TransitoRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +26,7 @@ import org.springframework.stereotype.Service;
 public class ControlService {
 
     private final ControlRepository controles;
+    private final TransitoRepository transitos;
     private final UsuarioRepository usuarios;
     private final RegistroExterno registro;
     private final AuditoriaService auditoria;
@@ -32,6 +37,13 @@ public class ControlService {
 
     public List<Control> delFuncionario(Usuario funcionario) {
         return controles.findTop10ByFuncionarioOrderByFechaDesc(funcionario.getNombre());
+    }
+
+    public Informes.Turno turno(Usuario funcionario) {
+        LocalDateTime hoy = LocalDate.now().atStartOfDay();
+        return new Informes.Turno(controles.countByFuncionarioAndFechaAfter(funcionario.getNombre(), hoy),
+                controles.countByFuncionarioAndAprobadoFalseAndFechaAfter(funcionario.getNombre(), hoy),
+                transitos.countByEstado(EstadoTransito.INSPECCION));
     }
 
     public Control identidad(Usuario funcionario, Solicitudes.Identidad datos) {

@@ -33,6 +33,11 @@ public class ControlController {
         return controles.delFuncionario(usuario);
     }
 
+    @GetMapping("/turno")
+    Informes.Turno turno(@AuthenticationPrincipal Usuario usuario) {
+        return controles.turno(usuario);
+    }
+
     @PostMapping("/identidad")
     Control identidad(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Solicitudes.Identidad datos) {
         return controles.identidad(usuario, datos);

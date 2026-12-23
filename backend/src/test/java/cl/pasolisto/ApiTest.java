@@ -222,6 +222,19 @@ class ApiTest {
     }
 
     @Test
+    void elTurnoCuentaLosControlesDelDia() throws Exception {
+        int antes = Integer.parseInt(leer(como(PDI, get("/api/control/turno"), null).andExpect(status().isOk()), "$.controles"));
+        como(PDI, post("/api/control/identidad"), "{\"documento\":\"99999999-9\",\"pasaporte\":false}").andExpect(status().isOk());
+        como(PDI, get("/api/control/turno"), null).andExpect(jsonPath("$.controles", is(antes + 1))).andExpect(jsonPath("$.conAlerta", greaterThan(0)));
+    }
+
+    @Test
+    void laCuentaRecuerdaElAccesoAnterior() throws Exception {
+        como(null, post("/api/acceso/entrar"), entrada(PASAJERA, "transito2026", false, "")).andExpect(status().isOk());
+        como(PASAJERA, get("/api/cuenta"), null).andExpect(jsonPath("$.accesoAnterior").isNotEmpty()).andExpect(jsonPath("$.ultimoAcceso").doesNotExist());
+    }
+
+    @Test
     void laDeclaracionExigeNumeroDeCertificadoYCantidadDeAnimales() throws Exception {
         como(PASAJERA, post("/api/pasajero/tramites"), declaracion("Miel", true).replace("CZE-10203", "")).andExpect(jsonPath("$.campos.numeroCertificado").exists());
         como(PASAJERA, post("/api/pasajero/tramites"), declaracion("Perro", true).replace("\"Producto\"", "\"Animal\"")).andExpect(jsonPath("$.campos.cantidad").exists());

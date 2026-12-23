@@ -38,6 +38,9 @@ public final class Informes {
     public record Detalle(Transito transito, List<Evento> eventos) {
     }
 
+    public record Turno(long controles, long conAlerta, long enInspeccion) {
+    }
+
     public record Revision(String nombre, boolean bien, String detalle) {
     }
 

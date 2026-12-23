@@ -28,6 +28,8 @@ public interface TransitoRepository extends JpaRepository<Transito, Long> {
 
     List<Transito> findByFechaBetween(LocalDateTime desde, LocalDateTime hasta);
 
+    long countByEstado(EstadoTransito estado);
+
     List<Transito> findTop20ByEstadoOrderByFechaDesc(EstadoTransito estado);
 
     Optional<Transito> findFirstByManifiesto(String manifiesto);

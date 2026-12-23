@@ -8,6 +8,7 @@ import cl.pasolisto.repositorio.UsuarioRepository;
 import cl.pasolisto.seguridad.JwtService;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +75,9 @@ public class AccesoService {
             }
         }
         fallos.remove(documento);
+        usuario.setAccesoAnterior(usuario.getUltimoAcceso());
+        usuario.setUltimoAcceso(LocalDateTime.now());
+        usuarios.save(usuario);
         auditoria.anotar(usuario, "Entró al sistema", "");
         return sesion(usuario);
     }
@@ -98,6 +102,7 @@ public class AccesoService {
         u.setNacimiento(datos.nacimiento());
         u.setClave(encoder.encode(datos.clave()));
         u.setRol(Rol.TURISTA);
+        u.setUltimoAcceso(LocalDateTime.now());
         usuarios.save(u);
         auditoria.anotar(u, "Creó su cuenta", "");
         correos.bienvenida(u);
