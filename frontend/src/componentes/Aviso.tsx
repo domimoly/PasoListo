@@ -19,9 +19,9 @@ export function Datos({ filas }: { filas: [string, ReactNode][] }) {
   return (
     <dl>
       {filas.map(([nombre, valor]) => (
-        <div key={nombre} className="flex justify-between gap-6 border-b border-linea py-2.5">
+        <div key={nombre} className="flex flex-wrap justify-between gap-x-6 border-b border-linea py-2.5">
           <dt className="text-gris">{nombre}</dt>
-          <dd className="text-right font-semibold">{valor}</dd>
+          <dd className="ml-auto text-right font-semibold wrap-anywhere">{valor}</dd>
         </div>
       ))}
     </dl>

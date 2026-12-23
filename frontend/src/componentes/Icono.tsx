@@ -7,8 +7,8 @@ const PRODUCTOS: Record<string, LucideIcon> = {
 
 export default function Icono({ de: Dibujo, grave = false }: { de: LucideIcon; grave?: boolean }) {
   return (
-    <span aria-hidden className={`grid size-12 shrink-0 place-items-center ${grave ? 'bg-rojo text-sobre' : 'bg-fondo text-tinta'}`}>
-      <Dibujo className="size-6.5" strokeWidth={1.75} />
+    <span aria-hidden className={`grid size-[min(3rem,13vw)] shrink-0 place-items-center ${grave ? 'bg-rojo text-sobre' : 'bg-fondo text-tinta'}`}>
+      <Dibujo className="size-[54%]" strokeWidth={1.75} />
     </span>
   );
 }

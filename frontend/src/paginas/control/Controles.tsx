@@ -45,7 +45,7 @@ export default function Controles() {
         {TAREAS.map((t) => (
           <li key={t.a} className="border-b border-tinta">
             <Link to={t.a} className="flex items-center gap-4 py-3 text-xl font-bold hover:text-azul">
-              <Icono de={t.icono} /> <span className="flex-1">{t.texto}</span> <ArrowRight aria-hidden className="size-6 shrink-0" />
+              <Icono de={t.icono} /> <span className="min-w-0 flex-1 wrap-anywhere">{t.texto}</span> <ArrowRight aria-hidden className="size-6 shrink-0" />
             </Link>
           </li>
         ))}
@@ -56,8 +56,10 @@ export default function Controles() {
           {datos.map((c) => (
             <li key={c.id} className="flex gap-4 border-b border-linea py-3">
               <Icono de={TIPOS[c.tipo]} />
-              <span className="flex-1"><strong className="block">{c.nombre}</strong><span className="text-gris">{documento(c.documento)}</span></span>
-              <span className="text-right"><Marca tono={c.aprobado ? 'bien' : 'mal'}>{c.aprobado ? 'En regla' : 'Con alerta'}</Marca><span className="block text-gris">{momento(c.fecha)}</span></span>
+              <span className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4">
+                <span className="wrap-anywhere"><strong className="block">{c.nombre}</strong><span className="text-gris">{documento(c.documento)}</span></span>
+                <span className="ml-auto text-right"><Marca tono={c.aprobado ? 'bien' : 'mal'}>{c.aprobado ? 'En regla' : 'Con alerta'}</Marca><span className="block text-gris">{momento(c.fecha)}</span></span>
+              </span>
             </li>
           ))}
           {!datos.length && <li className="py-6 text-gris">Todavía no hace ningún control.</li>}

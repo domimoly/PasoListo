@@ -51,7 +51,7 @@ export default function Alertas() {
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className="boton" onClick={() => setAbierta(a.id)}>Resolver</button>
-                {a.estado === 'ABIERTA' && <button type="button" className="boton-borde" onClick={() => enviar(`${a.id}/escalar`)}>Escalar al supervisor <ArrowUpRight aria-hidden className="size-5" /></button>}
+                {a.estado === 'ABIERTA' && <button type="button" className="boton-borde max-w-full wrap-anywhere" onClick={() => enviar(`${a.id}/escalar`)}>Escalar al supervisor <ArrowUpRight aria-hidden className="size-5" /></button>}
               </div>
             ))}
             </div>

@@ -37,7 +37,7 @@ export default function Declaraciones() {
     <>
       <h1 className="titulo">Declaraciones juradas</h1>
       <MiTurno declaraciones={datos} />
-      <div role="group" aria-label="Mostrar" className="mt-7 flex gap-7 border-b border-tinta">
+      <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {[true, false].map((valor) => (
           <button
             key={String(valor)}

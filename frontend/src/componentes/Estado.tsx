@@ -25,7 +25,7 @@ export const nombreEstado = (estado: string) => ESTADOS[estado]?.[0] ?? estado;
 
 export function Marca({ tono, children }: { tono: Tono; children: ReactNode }) {
   return (
-    <strong className="inline-flex items-center gap-2 font-semibold whitespace-nowrap">
+    <strong className="inline-flex items-center gap-2 font-semibold sm:whitespace-nowrap">
       <span aria-hidden className={`size-3 shrink-0 border border-tinta ${COLOR[tono]}`} />
       {children}
     </strong>

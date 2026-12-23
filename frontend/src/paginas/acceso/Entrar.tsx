@@ -62,7 +62,7 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
   return (
     <Portada>
       <h1 className="titulo">Entrar</h1>
-      <div role="group" aria-label="Tipo de cuenta" className="mt-7 flex gap-7 border-b border-tinta">
+      <div role="group" aria-label="Tipo de cuenta" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {[false, true].map((valor) => (
           <button
             key={String(valor)}

@@ -56,7 +56,7 @@ export default function MisTramites() {
     <>
       <h1 className="titulo">Mis trámites</h1>
       {datos && <Cuenta tramites={datos} />}
-      <div role="group" aria-label="Mostrar" className="mt-7 flex gap-7 border-b border-tinta">
+      <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {(Object.keys(PESTANAS) as (keyof typeof PESTANAS)[]).map((p) => (
           <button
             key={p}

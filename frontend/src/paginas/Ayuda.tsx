@@ -54,7 +54,7 @@ export default function Ayuda() {
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-4 py-4 text-xl leading-snug font-bold hover:text-azul [&::-webkit-details-marker]:hidden">
                 <Icono aria-hidden className="size-6.5 shrink-0" strokeWidth={1.75} />
-                <span className="flex-1">{pregunta}</span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{pregunta}</span>
                 <ChevronDown aria-hidden className="size-6 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <p className="pb-5 text-lg leading-relaxed sm:pl-10.5">{respuesta}</p>

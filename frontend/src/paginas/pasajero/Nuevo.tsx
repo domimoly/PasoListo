@@ -17,11 +17,11 @@ export default function Nuevo() {
           <li key={o.a} className="border-b border-tinta">
             <Link to={o.a} className="group flex items-center gap-4 py-6 sm:gap-5">
               <Icono de={o.icono} />
-              <span className="flex flex-1 flex-col gap-1.5">
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5 wrap-anywhere">
                 <strong className="text-2xl font-bold group-hover:text-azul">{o.titulo}</strong>
                 <span className="text-lg text-gris">{o.detalle}</span>
               </span>
-              <ArrowRight aria-hidden className="size-7 shrink-0" />
+              <ArrowRight aria-hidden className="size-7 shrink-0 max-sm:size-5" />
             </Link>
           </li>
         ))}
