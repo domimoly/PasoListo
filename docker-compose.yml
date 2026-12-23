@@ -1,8 +1,23 @@
+x-servicio: &servicio
+  depends_on:
+    mysql:
+      condition: service_healthy
+    ms-eureka:
+      condition: service_started
+  environment:
+    DB_HOST: mysql:3306
+    DB_PASSWORD: ${DB_PASSWORD}
+    JWT_SECRET: ${JWT_SECRET}
+    DATOS_CLAVE: ${DATOS_CLAVE}
+    DEMO: ${DEMO:-false}
+    EUREKA_URL: http://ms-eureka:8761/eureka/
+    TZ: America/Santiago
+  restart: unless-stopped
+
 services:
   mysql:
     image: mysql:8.4
     environment:
-      MYSQL_DATABASE: pasolisto
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     volumes:
       - datos:/var/lib/mysql
@@ -11,21 +26,66 @@ services:
       interval: 5s
       retries: 20
 
-  app:
-    build: .
+  ms-eureka:
+    build:
+      context: .
+      args:
+        SERVICIO: ms-eureka
+
+  ms-gateway:
+    build:
+      context: .
+      args:
+        SERVICIO: ms-gateway
     depends_on:
-      mysql:
-        condition: service_healthy
+      - ms-eureka
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/pasolisto?allowPublicKeyRetrieval=true&useSSL=false
-      DB_USER: root
-      DB_PASSWORD: ${DB_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      DATOS_CLAVE: ${DATOS_CLAVE}
-      DEMO: ${DEMO:-false}
+      EUREKA_URL: http://ms-eureka:8761/eureka/
       TZ: America/Santiago
     ports:
       - "8080:8080"
+
+  ms-seguridad:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-seguridad
+
+  ms-identidad:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-identidad
+
+  ms-documentos:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-documentos
+
+  ms-vehiculos:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-vehiculos
+
+  ms-notificaciones:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-notificaciones
+
+  ms-reportes:
+    <<: *servicio
+    build:
+      context: .
+      args:
+        SERVICIO: ms-reportes
 
 volumes:
   datos:
