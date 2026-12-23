@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Espera } from '../../componentes/Aviso';
+import Estado from '../../componentes/Estado';
+import type { Columna } from '../../componentes/Listado';
+import { Tabla } from '../../componentes/Tabla';
 import type { Infraestructura as Datos } from '../../tipos';
 import { numero } from '../../util/textos';
 import { useDatos } from '../../util/useDatos';
-
-const MAX_LINEAS = 60;
 
 function Medidor({ nombre, valor, nota, limite = 70 }: { nombre: string; valor: number; nota: string; limite?: number }) {
   const alto = valor >= limite;
@@ -21,35 +21,38 @@ function Medidor({ nombre, valor, nota, limite = 70 }: { nombre: string; valor: 
 
 const tiempo = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 
+type Servicio = Datos['servicios'][number];
+
+const COLUMNAS: Columna<Servicio>[] = [
+  { titulo: 'Servicio', texto: (s) => s.nombre },
+  { titulo: 'Nombre técnico', texto: (s) => s.id },
+  { titulo: 'Estado', texto: (s) => (s.estado ? 'En línea' : 'Sin respuesta'), ver: (s) => <Estado valor={s.estado ? 'EN_LINEA' : 'SIN_RESPUESTA'} /> },
+  { titulo: 'Memoria', texto: (s) => (s.estado ? `${numero(s.estado.memoria)} de ${numero(s.estado.memoriaMaxima)} MB` : '') },
+  { titulo: 'Su base responde en', texto: (s) => (s.estado ? `${numero(s.estado.latencia, 1)} ms` : '') },
+  { titulo: 'Conexiones', texto: (s) => (s.estado ? `${s.estado.conexiones} de ${s.estado.maximoConexiones}` : '') },
+  { titulo: 'Encendido', texto: (s) => (s.estado ? tiempo(s.estado.minutos) : '') },
+];
+
 export default function Infraestructura() {
   const { datos: d, error, recargar } = useDatos<Datos>('/admin/infraestructura', 5);
-  const [lineas, setLineas] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (d) setLineas((l) => [...l, ...d.registro].slice(-MAX_LINEAS));
-  }, [d]);
-
   if (!d) return <div className="px-6 py-8 lg:px-9"><h1 className="titulo">Infraestructura</h1><Espera error={error} reintentar={recargar} /></div>;
 
+  const vivos = d.servicios.filter((s) => s.estado).length;
   return (
     <div className="flex flex-col gap-10 px-6 py-8 lg:px-9">
       <div>
         <h1 className="titulo">Infraestructura</h1>
-        <p className="mt-3 text-lg text-gris">Medidas reales del servidor, cada 5 segundos</p>
+        <p className="mt-3 text-lg text-gris">{vivos} de {d.servicios.length} microservicios en línea. Se mide cada 5 segundos.</p>
       </div>
       <div className="flex flex-wrap gap-x-10 gap-y-8">
-        <Medidor nombre="Procesador" valor={d.cpu} nota={`${d.hilos} hilos activos`} />
-        <Medidor nombre="Memoria" valor={d.memoria} nota={`${numero(d.memoriaUsada)} de ${numero(d.memoriaTotal)} MB`} />
+        <Medidor nombre="Procesador" valor={d.cpu} nota="Uso del equipo" />
+        <Medidor nombre="Memoria" valor={d.memoria} nota={`${numero(d.memoriaUsada)} de ${numero(d.memoriaTotal)} MB`} limite={90} />
         <Medidor nombre="Disco" valor={d.disco} nota="Espacio usado" limite={90} />
       </div>
-      <dl className="flex flex-wrap gap-6">
-        {[['Base de datos', d.base], ['Respuesta de la base', `${numero(d.latencia, 1)} ms`], ['Conexiones en uso', `${d.conexiones} de ${d.maximoConexiones}`], ['Tiempo encendido', tiempo(d.minutosActivo)]].map(([a, b]) => (
-          <div key={a} className="min-w-[min(10rem,100%)] flex-1 border-t-2 border-tinta pt-2"><dt className="text-gris">{a}</dt><dd className="text-3xl font-extrabold tracking-tight">{b}</dd></div>
-        ))}
-      </dl>
       <section>
-        <h2 className="mb-3 text-xl font-bold">Registro</h2>
-        <pre tabIndex={0} aria-label="Registro del servidor" className="flex h-64 flex-col-reverse overflow-y-auto bg-[#1d3557] p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap text-white">{lineas.join('\n')}</pre>
+        <h2 className="text-xl font-bold">Microservicios</h2>
+        <p className="mt-1 mb-3 text-gris">Cada uno tiene su propia base de datos{d.base && ` ${d.base}`}.</p>
+        <Tabla columnas={COLUMNAS} filas={d.servicios} id={(s) => s.id} vacio="" />
       </section>
     </div>
   );

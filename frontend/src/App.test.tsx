@@ -294,9 +294,10 @@ describe('Pasajero', () => {
 
 describe('Menú', () => {
   test('las secciones con varios apartados se abren con la flecha y se cierran con Escape', async () => {
-    servidor.mockReturnValue([200, { cpu: 1, memoria: 1, memoriaUsada: 1, memoriaTotal: 1, disco: 1, latencia: 1, base: 'MySQL', minutosActivo: 1, hilos: 1, registro: [] }]);
+    servidor.mockReturnValue([200, { cpu: 1, memoria: 1, memoriaUsada: 1, memoriaTotal: 1, disco: 1, base: 'MySQL', servicios: [{ id: 'ms-seguridad', nombre: 'Seguridad', estado: null }] }]);
     abrir('/admin/infraestructura', 'ADMIN');
     const sistema = await screen.findByRole('button', { name: 'Sistema' });
+    expect(await screen.findByText('Sin respuesta')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull();
     await u.click(sistema);
     expect(screen.getByRole('link', { name: 'Usuarios' })).toBeTruthy();

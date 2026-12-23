@@ -164,11 +164,10 @@ export type Infraestructura = {
   memoriaUsada: number;
   memoriaTotal: number;
   disco: number;
-  latencia: number;
-  base: string;
-  conexiones: number;
-  maximoConexiones: number;
-  minutosActivo: number;
-  hilos: number;
-  registro: string[];
+  base: string | null;
+  servicios: {
+    id: string;
+    nombre: string;
+    estado: { memoria: number; memoriaMaxima: number; hilos: number; minutos: number; latencia: number; conexiones: number; maximoConexiones: number } | null;
+  }[];
 };
