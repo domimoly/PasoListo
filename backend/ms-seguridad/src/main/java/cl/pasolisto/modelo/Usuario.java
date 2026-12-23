@@ -1,6 +1,8 @@
 package cl.pasolisto.modelo;
 
-import cl.pasolisto.seguridad.CampoCifrado;
+import cl.pasolisto.comun.CampoCifrado;
+import cl.pasolisto.comun.Pase;
+import cl.pasolisto.comun.Rol;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -65,4 +67,8 @@ public class Usuario {
     private LocalDateTime ultimoAcceso;
 
     private LocalDateTime creado = LocalDateTime.now();
+
+    public Pase pase() {
+        return new Pase(documento, nombre, rol, paso, supervisor, nacimiento);
+    }
 }

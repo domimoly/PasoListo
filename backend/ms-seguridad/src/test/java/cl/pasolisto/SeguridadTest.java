@@ -1,0 +1,162 @@
+package cl.pasolisto;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import cl.pasolisto.comun.Anotacion;
+import cl.pasolisto.comun.Buzon;
+import cl.pasolisto.comun.Firma;
+import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Pase;
+import cl.pasolisto.comun.Rol;
+import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@SpringBootTest(properties = "eureka.client.enabled=false")
+@AutoConfigureMockMvc
+@ActiveProfiles("demo")
+class SeguridadTest {
+
+    private static final Pase PASAJERA = new Pase("44444444-4", "Camila Soto Rojas", Rol.TURISTA, null, false, null);
+    private static final Pase PDI = new Pase("11111111-1", "Andrea Lagos Vera", Rol.PDI, "Los Libertadores", false, null);
+    private static final Pase ADMIN = new Pase("33333333-3", "Laura Ibáñez Pino", Rol.ADMIN, null, false, null);
+
+    @MockitoBean
+    private Buzon buzon;
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private Firma firma;
+
+    private ResultActions como(Pase quien, MockHttpServletRequestBuilder peticion, String cuerpo) throws Exception {
+        if (quien != null) peticion.header("Authorization", "Bearer " + firma.dePase(quien));
+        if (cuerpo != null) peticion.contentType(MediaType.APPLICATION_JSON).content(cuerpo);
+        return mvc.perform(peticion);
+    }
+
+    private static String leer(ResultActions r, String ruta) throws Exception {
+        return JsonPath.read(r.andReturn().getResponse().getContentAsString(), ruta).toString();
+    }
+
+    private static String entrada(String documento, String clave, boolean funcionario, String codigo) {
+        return "{\"documento\":\"%s\",\"clave\":\"%s\",\"funcionario\":%s,\"codigo\":\"%s\"}".formatted(documento, clave, funcionario, codigo);
+    }
+
+    private ResultActions entrar(String documento, String clave, boolean funcionario, String codigo) throws Exception {
+        return como(null, post("/api/acceso/entrar"), entrada(documento, clave, funcionario, codigo));
+    }
+
+    private ResultActions registrar(String documento, String nacimiento) throws Exception {
+        return como(null, post("/api/acceso/registro"), ("{\"documento\":\"%s\",\"nombre\":\"Cuenta Temporal\",\"correo\":\"t@ejemplo.cl\",\"nacionalidad\":\"Otro\","
+                + "\"clave\":\"clave12345\",\"nacimiento\":\"%s\"}").formatted(documento, nacimiento));
+    }
+
+    private ResultActions pase(String sesion) throws Exception {
+        return mvc.perform(get("/interno/pase").header("Authorization", "Bearer " + sesion));
+    }
+
+    @Test
+    void entraConElDocumentoConPuntosYRecuerdaElAccesoAnterior() throws Exception {
+        entrar("44.444.444-4", "transito2026", false, "").andExpect(status().isOk()).andExpect(jsonPath("$.rol", is("TURISTA")));
+        como(PASAJERA, get("/api/cuenta"), null).andExpect(jsonPath("$.accesoAnterior").isNotEmpty()).andExpect(jsonPath("$.ultimoAcceso").doesNotExist());
+    }
+
+    @Test
+    void cadaCuentaEntraPorSuPuerta() throws Exception {
+        entrar("44444444-4", "transito2026", true, "").andExpect(status().isBadRequest());
+        entrar("11111111-1", "transito2026", false, "").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void elAdministradorNecesitaElCodigo() throws Exception {
+        String codigo = leer(entrar("33333333-3", "transito2026", true, "").andExpect(jsonPath("$.pideCodigo", is(true)))
+                .andExpect(jsonPath("$.token").isEmpty()), "$.codigoDemo");
+        entrar("33333333-3", "transito2026", true, "nada").andExpect(status().isBadRequest());
+        entrar("33333333-3", "transito2026", true, codigo).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void bloqueaTrasCincoContrasenasMalasYLasAnota() throws Exception {
+        for (int i = 0; i < 5; i++) entrar("AAB123456", "mala", false, "").andExpect(status().isUnauthorized());
+        entrar("AAB123456", "transito2026", false, "").andExpect(status().isTooManyRequests());
+        verify(buzon, times(5)).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).atencion()));
+    }
+
+    @Test
+    void creaUnaCuentaSoloSiEsMayorDeEdad() throws Exception {
+        registrar("12.345.678-5", LocalDate.now().minusYears(17).toString()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.nacimiento").exists());
+        registrar("12.345.678-5", "1995-03-02").andExpect(status().isCreated()).andExpect(jsonPath("$.rol", is("TURISTA")));
+        registrar("12.345.678-5", "1995-03-02").andExpect(jsonPath("$.campos.documento", containsString("Ya existe")));
+        verify(buzon).enviar(eq("ms-notificaciones"), eq("/correos"), argThat(m -> ((Mensaje) m).destino().equals("12345678-5")));
+    }
+
+    @Test
+    void cambiaLaSesionPorUnPaseInterno() throws Exception {
+        String sesion = leer(entrar("11111111-1", "transito2026", true, "").andExpect(status().isOk()), "$.token");
+        String interno = pase(sesion).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/cuenta").header("Authorization", "Bearer " + interno)).andExpect(jsonPath("$.paso", is("Los Libertadores")));
+        mvc.perform(get("/api/cuenta").header("Authorization", "Bearer " + sesion)).andExpect(status().isUnauthorized());
+        pase("cualquier.cosa.falsa").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cambiarLaContrasenaCierraLasOtrasSesiones() throws Exception {
+        String vieja = leer(registrar("PRUEBA02", "1990-01-01"), "$.token");
+        Pase cuenta = new Pase("PRUEBA02", "Cuenta Temporal", Rol.TURISTA, null, false, null);
+        como(cuenta, put("/api/cuenta/clave"), "{\"actual\":\"mala\",\"clave\":\"nueva12345\"}").andExpect(jsonPath("$.campos.actual").exists());
+        Thread.sleep(1100);
+        String nueva = leer(como(cuenta, put("/api/cuenta/clave"), "{\"actual\":\"clave12345\",\"clave\":\"nueva12345\"}").andExpect(status().isOk()), "$.token");
+        pase(vieja).andExpect(status().isUnauthorized());
+        pase(nueva).andExpect(status().isOk());
+    }
+
+    @Test
+    void unaCuentaDesactivadaPierdeElAcceso() throws Exception {
+        String sesion = leer(registrar("PRUEBA01", "1990-01-01"), "$.token");
+        String lista = como(ADMIN, get("/api/admin/usuarios"), null).andReturn().getResponse().getContentAsString();
+        List<Integer> suya = JsonPath.read(lista, "$[?(@.documento=='PRUEBA01')].id");
+        List<Integer> propia = JsonPath.read(lista, "$[?(@.documento=='33333333-3')].id");
+        como(ADMIN, post("/api/admin/usuarios/" + suya.get(0) + "/activo"), "{\"activo\":false}").andExpect(jsonPath("$.activo", is(false)));
+        pase(sesion).andExpect(status().isUnauthorized());
+        como(ADMIN, post("/api/admin/usuarios/" + propia.get(0) + "/activo"), "{\"activo\":false}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void nuncaDevuelveLaContrasena() throws Exception {
+        como(ADMIN, get("/api/admin/usuarios"), null).andExpect(status().isOk()).andExpect(jsonPath("$[*].clave").doesNotExist());
+        como(PDI, get("/api/admin/usuarios"), null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lasRutasInternasSoloAtiendenAOtrosServicios() throws Exception {
+        como(ADMIN, get("/interno/personas/44444444-4"), null).andExpect(status().isForbidden());
+        como(null, get("/interno/personas/44444444-4"), null).andExpect(status().isUnauthorized());
+        mvc.perform(get("/interno/personas/44444444-4").header("Authorization", "Bearer " + firma.deServicio())).andExpect(jsonPath("$.correo", is("camila@ejemplo.cl")));
+    }
+
+    @Test
+    void unErrorNoMuestraDetallesInternos() throws Exception {
+        como(null, post("/api/acceso/entrar"), "{no es json").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje", is("Los datos enviados no se pudieron leer.")));
+    }
+}

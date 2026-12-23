@@ -1,12 +1,9 @@
 package cl.pasolisto.controlador;
 
+import cl.pasolisto.comun.Pase;
 import cl.pasolisto.dto.Acceso;
-import cl.pasolisto.dto.Solicitudes;
-import cl.pasolisto.modelo.Correo;
 import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.servicio.AccesoService;
-import cl.pasolisto.servicio.CorreoService;
-import cl.pasolisto.servicio.TramiteService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccesoController {
 
     private final AccesoService acceso;
-    private final TramiteService tramites;
-    private final CorreoService correos;
 
     @GetMapping("/acceso/pruebas")
     List<Acceso.Prueba> pruebas() {
@@ -57,28 +52,17 @@ public class AccesoController {
     }
 
     @GetMapping("/cuenta")
-    Usuario cuenta(@AuthenticationPrincipal Usuario usuario) {
-        return usuario;
+    Usuario cuenta(@AuthenticationPrincipal Pase pase) {
+        return acceso.cuenta(pase);
     }
 
     @PutMapping("/cuenta")
-    Usuario editar(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Acceso.Perfil datos) {
-        return acceso.editar(usuario, datos);
+    Usuario editar(@AuthenticationPrincipal Pase pase, @Valid @RequestBody Acceso.Perfil datos) {
+        return acceso.editar(acceso.cuenta(pase), datos);
     }
 
     @PutMapping("/cuenta/clave")
-    Acceso.Sesion cambiarClave(@AuthenticationPrincipal Usuario usuario, @Valid @RequestBody Acceso.CambioClave datos) {
-        return acceso.cambiarClave(usuario, datos);
-    }
-
-    @GetMapping("/cuenta/mensajes")
-    List<Correo> mensajes(@AuthenticationPrincipal Usuario usuario) {
-        return correos.de(usuario);
-    }
-
-    @PostMapping("/consulta")
-    Solicitudes.Consulta consulta(@Valid @RequestBody Solicitudes.BuscarFolio datos) {
-        var t = tramites.consultar(datos);
-        return new Solicitudes.Consulta(t.getFolio(), t.getTipo(), t.getEstado(), t.getMotivo(), t.getPaso(), t.getFecha(), t.getRevisado());
+    Acceso.Sesion cambiarClave(@AuthenticationPrincipal Pase pase, @Valid @RequestBody Acceso.CambioClave datos) {
+        return acceso.cambiarClave(acceso.cuenta(pase), datos);
     }
 }

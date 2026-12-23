@@ -1,6 +1,6 @@
 package cl.pasolisto.dto;
 
-import cl.pasolisto.modelo.Rol;
+import cl.pasolisto.comun.Rol;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

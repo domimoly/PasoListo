@@ -1,17 +1,25 @@
 package cl.pasolisto.servicio;
 
-import cl.pasolisto.config.ErrorApi;
+import cl.pasolisto.comun.Auditor;
+import cl.pasolisto.comun.Buzon;
+import cl.pasolisto.comun.ErrorApi;
+import cl.pasolisto.comun.Firma;
+import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Pase;
+import cl.pasolisto.comun.Rol;
+import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Acceso;
-import cl.pasolisto.modelo.Rol;
 import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.UsuarioRepository;
-import cl.pasolisto.seguridad.JwtService;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,10 +42,11 @@ public class AccesoService {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
-    private final JwtService jwt;
+    private final TokenService tokens;
     private final CodigoService codigos;
-    private final AuditoriaService auditoria;
-    private final CorreoService correos;
+    private final Auditor auditor;
+    private final Buzon buzon;
+    private final Firma firma;
     private final Map<String, Fallos> fallos = new ConcurrentHashMap<>();
 
     @Value("${app.demo.activa}")
@@ -78,7 +87,7 @@ public class AccesoService {
         usuario.setAccesoAnterior(usuario.getUltimoAcceso());
         usuario.setUltimoAcceso(LocalDateTime.now());
         usuarios.save(usuario);
-        auditoria.anotar(usuario, "Entró al sistema", "");
+        auditor.anotar(usuario.pase(), "Entró al sistema", "");
         return sesion(usuario);
     }
 
@@ -104,8 +113,8 @@ public class AccesoService {
         u.setRol(Rol.TURISTA);
         u.setUltimoAcceso(LocalDateTime.now());
         usuarios.save(u);
-        auditoria.anotar(u, "Creó su cuenta", "");
-        correos.bienvenida(u);
+        auditor.anotar(u.pase(), "Creó su cuenta", "");
+        avisar(u, "Su cuenta está lista", "Ya puede declarar su vehículo, a los menores que viajan con usted y lo que trae para el SAG.", "/nuevo");
         return sesion(u);
     }
 
@@ -127,6 +136,21 @@ public class AccesoService {
         fallos.remove(documento);
     }
 
+    public Optional<String> pase(String token) {
+        try {
+            Claims datos = tokens.leer(token);
+            return usuarios.findByDocumento(datos.getSubject()).filter(Usuario::isActivo)
+                    .filter(u -> u.getClaveCambiada() == null || !datos.getIssuedAt().toInstant().isBefore(u.getClaveCambiada()))
+                    .map(u -> firma.dePase(u.pase()));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    public Usuario cuenta(Pase pase) {
+        return usuarios.findByDocumento(pase.documento()).orElseThrow(() -> ErrorApi.noExiste("La cuenta no existe."));
+    }
+
     public Acceso.Sesion cambiarClave(Usuario usuario, Acceso.CambioClave datos) {
         if (!encoder.matches(datos.actual(), usuario.getClave())) {
             throw ErrorApi.campos(Map.of("actual", "La contraseña actual no es correcta."));
@@ -140,7 +164,7 @@ public class AccesoService {
         usuario.setNombre(datos.nombre().trim());
         usuario.setCorreo(datos.correo().trim());
         usuario.setNacionalidad(datos.nacionalidad());
-        auditoria.anotar(usuario, "Editó su perfil", "");
+        auditor.anotar(usuario.pase(), "Editó su perfil", "");
         return usuarios.save(usuario);
     }
 
@@ -148,12 +172,16 @@ public class AccesoService {
         u.setClave(encoder.encode(clave));
         u.setClaveCambiada(Instant.now().truncatedTo(ChronoUnit.SECONDS));
         usuarios.save(u);
-        auditoria.anotar(u, "Cambió su contraseña", "");
-        correos.claveCambiada(u);
+        auditor.anotar(u.pase(), "Cambió su contraseña", "");
+        avisar(u, "Cambió su contraseña", "Si no fue usted, recupere su cuenta desde la pantalla de entrada.", null);
+    }
+
+    private void avisar(Usuario u, String asunto, String texto, String enlace) {
+        buzon.enviar("ms-notificaciones", "/correos", Mensaje.para(u.getDocumento(), asunto, texto, enlace));
     }
 
     private Acceso.Sesion sesion(Usuario u) {
-        return new Acceso.Sesion(jwt.crear(u), u.getNombre(), u.getDocumento(), u.getNacionalidad(), u.getRol(), u.isSupervisor(), false, null);
+        return new Acceso.Sesion(tokens.crear(u), u.getNombre(), u.getDocumento(), u.getNacionalidad(), u.getRol(), u.isSupervisor(), false, null);
     }
 
     private static void exigirNombre(String nombre) {
@@ -171,7 +199,7 @@ public class AccesoService {
     }
 
     private ErrorApi fallo(String documento) {
-        auditoria.avisar(usuarios.findByDocumento(documento).orElse(null), "Falló al entrar", "Contraseña o documento incorrectos");
+        auditor.avisar(usuarios.findByDocumento(documento).map(Usuario::pase).orElse(null), "Falló al entrar", "Contraseña o documento incorrectos");
         fallos.merge(documento, new Fallos(1, Instant.now()), (a, b) -> new Fallos(a.cantidad() + 1, b.ultimo()));
         return new ErrorApi(HttpStatus.UNAUTHORIZED, "El documento o la contraseña no son correctos.", Map.of());
     }
