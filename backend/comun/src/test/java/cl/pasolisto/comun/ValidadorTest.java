@@ -1,10 +1,7 @@
-package cl.pasolisto;
+package cl.pasolisto.comun;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import cl.pasolisto.seguridad.CampoCifrado;
-import cl.pasolisto.servicio.CodigoService;
-import cl.pasolisto.servicio.Validador;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,18 +34,5 @@ class ValidadorTest {
         String guardado = campo.convertToDatabaseColumn("camila@ejemplo.cl");
         assertThat(guardado).doesNotContain("camila").isNotEqualTo(campo.convertToDatabaseColumn("camila@ejemplo.cl"));
         assertThat(campo.convertToEntityAttribute(guardado)).isEqualTo("camila@ejemplo.cl");
-    }
-
-    @Test
-    void elCodigoSirveUnaVezYSeBloqueaTrasCincoFallos() {
-        CodigoService codigos = new CodigoService();
-        String codigo = codigos.crear("entrar", "1-9");
-        assertThat(codigos.usar("clave", "1-9", codigo)).isFalse();
-        assertThat(codigos.usar("entrar", "1-9", codigo)).isTrue();
-        assertThat(codigos.usar("entrar", "1-9", codigo)).isFalse();
-
-        String otro = codigos.crear("entrar", "1-9");
-        for (int i = 0; i < 5; i++) codigos.usar("entrar", "1-9", "nada");
-        assertThat(codigos.usar("entrar", "1-9", otro)).isFalse();
     }
 }

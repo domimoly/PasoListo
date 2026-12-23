@@ -1,4 +1,4 @@
-package cl.pasolisto.seguridad;
+package cl.pasolisto.comun;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

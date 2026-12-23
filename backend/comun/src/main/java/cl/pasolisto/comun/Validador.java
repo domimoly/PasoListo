@@ -1,4 +1,4 @@
-package cl.pasolisto.servicio;
+package cl.pasolisto.comun;
 
 import java.time.LocalDate;
 import java.time.Period;
@@ -36,8 +36,12 @@ public final class Validador {
         return rut(valor) || pasaporte(valor);
     }
 
+    public static String limpiarPatente(String patente) {
+        return patente == null ? null : patente.replaceAll("[\\s·-]", "").toUpperCase(Locale.ROOT);
+    }
+
     public static boolean patente(String pais, String valor) {
-        String patente = valor == null ? "" : valor.replaceAll("[\\s·-]", "").toUpperCase(Locale.ROOT);
+        String patente = valor == null ? "" : limpiarPatente(valor);
         return switch (pais == null ? "" : pais) {
             case "Chile" -> patente.matches("[BCDFGHJKLPRSTVWXYZ]{4}\\d{2}|[A-Z]{2}\\d{4}");
             case "Argentina" -> patente.matches("[A-Z]{3}\\d{3}|[A-Z]{2}\\d{3}[A-Z]{2}");

@@ -1,4 +1,4 @@
-package cl.pasolisto.config;
+package cl.pasolisto.comun;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -44,6 +44,12 @@ public class ManejoErrores {
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<Respuesta> ruta(NoResourceFoundException e) {
         return ResponseEntity.status(404).body(new Respuesta("Esa página no existe.", Map.of()));
+    }
+
+    @ExceptionHandler(ServicioCaido.class)
+    ResponseEntity<Respuesta> caido(ServicioCaido e) {
+        log.warn(e.getMessage());
+        return ResponseEntity.status(503).body(new Respuesta("Una parte del sistema no está disponible. Intente de nuevo en unos minutos.", Map.of()));
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,3 +1,3 @@
-package cl.pasolisto.modelo;
+package cl.pasolisto.comun;
 
 public enum Rol { TURISTA, PDI, SAG, ADMIN }

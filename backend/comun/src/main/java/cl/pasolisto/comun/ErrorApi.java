@@ -1,4 +1,4 @@
-package cl.pasolisto.config;
+package cl.pasolisto.comun;
 
 import java.util.Map;
 import lombok.Getter;
