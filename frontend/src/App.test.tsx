@@ -1,0 +1,330 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import App from './App';
+import type { Rol } from './tipos';
+import { guardarSesion } from './util/api';
+import { ProveedorSesion } from './util/sesion';
+
+const u = userEvent.setup();
+const servidor = vi.fn<(ruta: string, metodo: string, datos: any) => [number, unknown]>();
+const haceAnios = (n: number) => `${new Date().getFullYear() - n}-01-01`;
+const boton = (nombre: string | RegExp) => u.click(screen.getByRole('button', { name: nombre }));
+
+const llenar = async (campos: Record<string, string>) => {
+  for (const [etiqueta, valor] of Object.entries(campos)) {
+    const campo = screen.getByLabelText(etiqueta);
+    if (campo.tagName === 'SELECT') {
+      await u.selectOptions(campo, valor);
+      continue;
+    }
+    await u.clear(campo);
+    if (valor) await u.type(campo, valor);
+  }
+};
+
+const envios = () => servidor.mock.calls.filter(([, metodo]) => metodo !== 'GET');
+
+const abrir = (ruta: string, rol?: Rol) => {
+  if (rol) guardarSesion({ token: 'x', nombre: 'Persona de Prueba', documento: '11111111-1', nacionalidad: 'Chile', rol, supervisor: false });
+  render(<MemoryRouter initialEntries={[ruta]}><ProveedorSesion><App /></ProveedorSesion></MemoryRouter>);
+};
+
+beforeEach(() => {
+  servidor.mockReset().mockReturnValue([200, []]);
+  vi.stubGlobal('fetch', async (url: string, o: RequestInit) => {
+    const [estado, cuerpo] = servidor(url.replace('/api', ''), o.method!, o.body && JSON.parse(o.body as string));
+    return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status: estado });
+  });
+});
+
+describe('Entrar', () => {
+  const entrar = async (documento: string, clave: string) => {
+    await llenar({ 'RUN o pasaporte': documento, 'Contraseña': clave });
+    await boton('Entrar');
+  };
+
+  test('CP-001 entra con credenciales válidas y llega a la vista de su rol', async () => {
+    servidor.mockImplementation((ruta) => (ruta === '/acceso/entrar' ? [200, { token: 'x', nombre: 'Andrea', documento: '11111111-1', rol: 'PDI' }] : [200, []]));
+    abrir('/');
+    await boton('Funcionarios');
+    await entrar('11.111.111-1', 'transito2026');
+    expect(await screen.findByText('¿Qué va a controlar?')).toBeTruthy();
+  });
+
+  test.each([['CP-002', '111111111-9'], ['CP-003', '224-3']])('%s no envía el documento %s', async (_, documento) => {
+    abrir('/');
+    await entrar(documento, 'algo');
+    expect(screen.getByText(/El documento no es válido/)).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+  });
+
+  test('CP-004 pide la contraseña', async () => {
+    abrir('/');
+    await entrar('11.111.111-1', '');
+    expect(screen.getByText('Escriba su contraseña.')).toBeTruthy();
+  });
+
+  test('CP-005 muestra el error del servidor', async () => {
+    abrir('/');
+    servidor.mockReturnValue([401, { mensaje: 'El documento o la contraseña no son correctos.', campos: {} }]);
+    await entrar('11.111.111-1', 'otra');
+    expect((await screen.findByRole('alert')).textContent).toBe('El documento o la contraseña no son correctos.');
+  });
+
+  test('la cuenta de administrador pide un segundo paso', async () => {
+    abrir('/');
+    servidor.mockReturnValue([200, { pideCodigo: true, codigoDemo: '123456' }]);
+    await entrar('33.333.333-3', 'transito2026');
+    expect(await screen.findByLabelText('Código de 6 dígitos')).toBeTruthy();
+  });
+
+  test('sin conexión explica qué hacer', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+    abrir('/');
+    await entrar('11.111.111-1', 'transito2026');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No hay conexión con el servidor/);
+  });
+});
+
+describe('Recuperar contraseña', () => {
+  const llegarAlCodigo = async () => {
+    servidor.mockReturnValue([200, { mensaje: 'Enviamos un código.', codigoDemo: '123456' }]);
+    abrir('/recuperar');
+    await llenar({ 'RUN o pasaporte': '11.111.111-1', 'Correo de su cuenta': 'a@b.cl' });
+    await boton('Enviar código');
+    await screen.findByLabelText('Código de 6 dígitos');
+  };
+  const cambiar = async (codigo: string, clave: string, repetida: string) => {
+    await llenar({ 'Código de 6 dígitos': codigo, 'Contraseña nueva': clave, 'Repita la contraseña': repetida });
+    await boton('Cambiar contraseña');
+  };
+
+  test('CP-006 cambia la contraseña', async () => {
+    await llegarAlCodigo();
+    servidor.mockReturnValue([200, undefined]);
+    await cambiar('123456', 'nueva12345', 'nueva12345');
+    expect(await screen.findByText('Contraseña cambiada')).toBeTruthy();
+  });
+
+  test('CP-007 muestra el rechazo del código junto al campo', async () => {
+    await llegarAlCodigo();
+    servidor.mockReturnValue([400, { mensaje: 'Revise los datos marcados.', campos: { codigo: 'El código no es correcto o ya venció.' } }]);
+    await cambiar('999999', 'nueva12345', 'nueva12345');
+    expect(await screen.findByText('El código no es correcto o ya venció.')).toBeTruthy();
+  });
+
+  test.each([
+    ['CP-008', 'nueva12345', 'distinta123', 'Las contraseñas no son iguales.'],
+    ['Extra', 'abc', 'abc', 'La contraseña debe tener al menos 8 caracteres.'],
+  ])('%s rechaza %s y %s', async (_, clave, repetida, mensaje) => {
+    await llegarAlCodigo();
+    await cambiar('123456', clave, repetida);
+    expect(screen.getByText(mensaje)).toBeTruthy();
+  });
+});
+
+describe('Funcionario', () => {
+  test('CP-009 cada control abre su pantalla', async () => {
+    for (const [enlace, titulo] of [['Validar identidad', /RUN del pasajero/], ['Registrar a un menor', 'Registrar a un menor'], ['Verificar permiso notarial', 'Verificar permiso notarial'], ['Revisar un trámite', 'Revisar un trámite']] as const) {
+      abrir('/control', 'PDI');
+      await u.click(screen.getByRole('link', { name: enlace }));
+      expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeTruthy();
+      document.body.innerHTML = '';
+    }
+  });
+
+  test.each([
+    ['CP-010', '12.345.678-5', true, 'Documento vigente'],
+    ['Extra', '99.999.999-9', false, 'No puede pasar'],
+  ])('%s muestra el resultado de %s', async (_, documento, aprobado, titulo) => {
+    abrir('/control/identidad', 'PDI');
+    servidor.mockReturnValue([200, { folio: 'CT-1', nombre: 'Juan', documento, aprobado, detalle: '' }]);
+    await u.type(screen.getByLabelText(/RUN del pasajero/), documento);
+    await boton('Verificar');
+    expect(await screen.findByRole('heading', { name: titulo })).toBeTruthy();
+  });
+
+  test('CP-011 no envía una cédula inválida', async () => {
+    abrir('/control/identidad', 'PDI');
+    await u.type(screen.getByLabelText(/RUN del pasajero/), 'asdasd');
+    await boton('Verificar');
+    expect(screen.getByText(/El RUN no es válido/)).toBeTruthy();
+    expect(servidor).not.toHaveBeenCalled();
+  });
+
+  test('CP-012 acepta un pasaporte', async () => {
+    abrir('/control/identidad', 'PDI');
+    await boton('Presenta un pasaporte');
+    servidor.mockReturnValue([200, { folio: 'CT-1', nombre: 'María', documento: 'AB123456', aprobado: true, detalle: '' }]);
+    await u.type(screen.getByLabelText('¿Cuál es el pasaporte?'), 'AB123456');
+    await boton('Verificar');
+    expect(await screen.findByText('Documento vigente')).toBeTruthy();
+    expect(servidor).toHaveBeenLastCalledWith('/control/identidad', 'POST', { documento: 'AB123456', pasaporte: true });
+  });
+
+  const MENOR = {
+    'Nombre completo del menor': 'Sofía Soto Rojas', 'Documento del menor': '23.456.789-6', 'Fecha de nacimiento': haceAnios(10),
+    'Adulto que lo acompaña': 'Carlos Soto Díaz', 'Documento del adulto': '14.567.890-0', '¿Con quién viaja?': 'Sus dos padres',
+  };
+
+  test('CP-014 registra a un menor y entrega el control', async () => {
+    abrir('/control/menor', 'PDI');
+    servidor.mockReturnValue([200, { folio: 'CT-123456', nombre: 'Sofía', documento: '23456789-6', aprobado: true, detalle: 'Salida registrada.', movimiento: 'Salida del país' }]);
+    await llenar(MENOR);
+    await boton('Registrar');
+    expect(await screen.findByText('CT-123456')).toBeTruthy();
+  });
+
+  test.each([
+    ['CP-015', { 'Nombre completo del menor': 'sss' }, 'Escriba el nombre completo, sin números.'],
+    ['CP-016', { 'Fecha de nacimiento': '2000-01-01' }, 'La persona registrada debe ser menor de 18 años.'],
+    ['CP-017', { 'Documento del adulto': '1111' }, 'Use un RUN como 12.345.678-5 o un pasaporte.'],
+    ['Extra', { 'Documento del adulto': '23456789-6' }, 'Es el mismo documento del menor.'],
+  ])('%s rechaza %o', async (_, cambios, mensaje) => {
+    abrir('/control/menor', 'PDI');
+    await llenar({ ...MENOR, ...(cambios as object) });
+    await boton('Registrar');
+    expect(screen.getByText(mensaje)).toBeTruthy();
+    expect(servidor).not.toHaveBeenCalled();
+  });
+
+  test('un menor que sale sin sus dos padres necesita el folio del permiso', async () => {
+    abrir('/control/menor', 'PDI');
+    await llenar({ ...MENOR, '¿Con quién viaja?': 'Otro adulto' });
+    await boton('Registrar');
+    expect(screen.getByText('El folio debe tener entre 4 y 10 números.')).toBeTruthy();
+    await u.click(screen.getByLabelText('Ingreso al país'));
+    expect(screen.queryByLabelText('Folio del permiso notarial')).toBeNull();
+  });
+
+  test('un vehículo con aviso de Argentina lo muestra antes de decidir', async () => {
+    abrir('/control/tramite', 'PDI');
+    servidor.mockImplementation((ruta) => (ruta === '/control/tramites/AF123GT'
+      ? [200, { tramite: { folio: 'VH-1', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'AF123GT', documento: 'AAB123456' }, revisiones: [{ nombre: 'Aduana argentina', bien: false, detalle: 'Permiso vencido' }], transito: null }]
+      : [200, []]));
+    expect(document.activeElement).toBe(screen.getByLabelText('Folio o patente'));
+    await u.keyboard('AF123GT{Enter}');
+    expect(await screen.findByText('Permiso vencido')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Autorizar el cruce' })).toBeTruthy();
+  });
+
+  const PERMISO = { 'Folio del documento': '12345', 'Nombre completo del menor': 'Sofía Soto Rojas', 'Notaría': 'Notaría N° 12', 'Fecha de firma': haceAnios(1) };
+
+  test('CP-018 verifica un permiso válido', async () => {
+    abrir('/control/notarial', 'PDI');
+    servidor.mockReturnValue([200, { folio: 'CT-1', nombre: 'Sofía', documento: 'Folio 12345', aprobado: true, detalle: '' }]);
+    await llenar(PERMISO);
+    await boton('Verificar');
+    expect(await screen.findByText('Permiso válido')).toBeTruthy();
+  });
+
+  test.each([
+    ['CP-019', { 'Folio del documento': 'AB12' }, /entre 4 y 10 números/],
+    ['CP-020', { 'Fecha de firma': haceAnios(-2) }, /no puede ser futura/],
+    ['CP-021', { 'Fecha de firma': haceAnios(12) }, /más de 10 años/],
+  ])('%s rechaza %o', async (_, cambios, mensaje) => {
+    abrir('/control/notarial', 'PDI');
+    await llenar({ ...PERMISO, ...(cambios as object) });
+    await boton('Verificar');
+    expect(screen.getByText(mensaje)).toBeTruthy();
+  });
+
+  test('CP-022 al salir se cierra la sesión', async () => {
+    abrir('/control', 'PDI');
+    await boton('Persona de Prueba');
+    await boton('Cerrar sesión');
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy();
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('Pasajero', () => {
+  test('no envía un vehículo incompleto, pero sí lo guarda como borrador', async () => {
+    abrir('/nuevo/vehiculo', 'TURISTA');
+    await boton('Enviar');
+    expect(screen.getByText('La patente no tiene el formato de Chile.')).toBeTruthy();
+    expect(servidor).not.toHaveBeenCalled();
+    servidor.mockReturnValue([200, []]);
+    await boton('Guardar borrador');
+    expect(servidor).toHaveBeenCalledWith('/pasajero/tramites', 'POST', expect.objectContaining({ borrador: true, tipo: 'VEHICULO' }));
+  });
+
+  test('un viaje con un solo padre pide la autorización notarial', async () => {
+    abrir('/nuevo/menor', 'TURISTA');
+    expect(screen.queryByLabelText('Folio de la autorización')).toBeNull();
+    await llenar({ '¿Con quién viaja?': 'Uno de sus padres' });
+    expect(screen.getByLabelText('Folio de la autorización')).toBeTruthy();
+    expect(screen.getByText('Autorización notarial del padre o la madre que no viaja')).toBeTruthy();
+    await boton('Enviar');
+    expect(screen.getByText('El folio debe tener entre 4 y 10 números.')).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+  });
+
+  test('un trámite rechazado se puede corregir', async () => {
+    servidor.mockImplementation((ruta) => (ruta.endsWith('/corregir')
+      ? [201, { folio: 'SAG-2', tipo: 'SAG' }]
+      : [200, { folio: 'SAG-1', tipo: 'SAG', estado: 'RECHAZADO', motivo: 'Sin certificado.', documento: '11111111-1', categoria: 'Producto', producto: 'Miel', cantidad: '1 kg' }]));
+    abrir('/tramites/SAG-1', 'TURISTA');
+    await u.click(await screen.findByRole('button', { name: 'Corregir y enviar de nuevo' }));
+    expect(servidor).toHaveBeenCalledWith('/pasajero/tramites/SAG-1/corregir', 'POST', undefined);
+    expect(await screen.findByRole('heading', { name: 'Declaración para el SAG' })).toBeTruthy();
+  });
+
+  test('la lista de documentos cambia según lo que declara', async () => {
+    abrir('/nuevo/sag', 'TURISTA');
+    expect(screen.getByText('Carné de vacunas al día')).toBeTruthy();
+    await u.click(screen.getByLabelText('Producto'));
+    expect(screen.queryByText('Carné de vacunas al día')).toBeNull();
+    expect(screen.getByText('Certificado sanitario del producto')).toBeTruthy();
+  });
+});
+
+describe('Menú', () => {
+  test('las secciones con varios apartados se abren con la flecha y se cierran con Escape', async () => {
+    servidor.mockReturnValue([200, { cpu: 1, memoria: 1, memoriaUsada: 1, memoriaTotal: 1, disco: 1, latencia: 1, base: 'MySQL', minutosActivo: 1, hilos: 1, registro: [] }]);
+    abrir('/admin/infraestructura', 'ADMIN');
+    const sistema = await screen.findByRole('button', { name: 'Sistema' });
+    expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull();
+    await u.click(sistema);
+    expect(screen.getByRole('link', { name: 'Usuarios' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Infraestructura' }).getAttribute('aria-current')).toBe('page');
+    await u.keyboard('{Escape}');
+    expect(screen.queryByRole('link', { name: 'Usuarios' })).toBeNull();
+  });
+});
+
+describe('Inspector SAG', () => {
+  test('una alerta escalada solo la resuelve el supervisor', async () => {
+    servidor.mockReturnValue([200, [{ id: 1, nivel: 'ALTA', estado: 'ESCALADA', titulo: 'Miel sin certificado', detalle: '', folio: 'SAG-1', pasajero: 'Mateo', paso: 'Chacalluta', creada: '2026-12-01T10:00:00' }]]);
+    abrir('/sag/alertas', 'SAG');
+    expect(await screen.findByText('La resuelve el supervisor regional.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Resolver' })).toBeNull();
+  });
+});
+
+describe('Consultar un folio', () => {
+  test('pide también el documento', async () => {
+    abrir('/consultar');
+    await llenar({ 'Folio del trámite': 'VH-482910' });
+    await boton('Consultar');
+    expect(screen.getByText(/El documento no es válido/)).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+  });
+});
+
+describe('Permisos y accesibilidad', () => {
+  test.each([['/admin', 'TURISTA', 'Mis trámites'], ['/control', 'SAG', 'Declaraciones juradas']] as const)('%s no abre con el rol %s', async (ruta, rol, titulo) => {
+    abrir(ruta, rol);
+    expect(await screen.findByRole('heading', { level: 1, name: titulo })).toBeTruthy();
+  });
+
+  test('el alto contraste se aplica y se recuerda', async () => {
+    abrir('/');
+    await boton('Accesibilidad');
+    await u.click(screen.getByLabelText(/Más contraste/));
+    expect(document.documentElement.classList.contains('contraste')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('accesibilidad')!).contraste).toBe(true);
+  });
+});

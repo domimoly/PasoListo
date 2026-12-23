@@ -1,5 +1,8 @@
 node_modules/
 dist/
+target/
+.env
 *.log
-.env*
-.DS_Store
+.idea/
+.vscode/
+backend/src/main/resources/static/

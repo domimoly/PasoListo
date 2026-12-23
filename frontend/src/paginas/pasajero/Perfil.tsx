@@ -1,0 +1,90 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import Aviso, { Espera } from '../../componentes/Aviso';
+import Campo from '../../componentes/Campo';
+import type { Sesion, Usuario } from '../../tipos';
+import { pedir } from '../../util/api';
+import { useSesion } from '../../util/sesion';
+import { documento, PAISES } from '../../util/textos';
+import { useDatos } from '../../util/useDatos';
+import { useFormulario } from '../../util/useFormulario';
+import { nombreValido } from '../../util/validaciones';
+
+const SIN_CLAVE = { actual: '', clave: '', repetida: '' };
+
+function CambiarClave() {
+  const { entrar } = useSesion();
+  const [listo, setListo] = useState(false);
+  const f = useFormulario(SIN_CLAVE);
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    setListo(false);
+    f.enviar({
+      actual: f.datos.actual ? '' : 'Escriba su contraseña actual.',
+      clave: f.datos.clave.length >= 8 ? '' : 'La contraseña debe tener al menos 8 caracteres.',
+      repetida: f.datos.clave === f.datos.repetida ? '' : 'Las contraseñas no son iguales.',
+    }, async () => {
+      entrar(await pedir<Sesion>('/cuenta/clave', 'PUT', f.datos));
+      f.setDatos(SIN_CLAVE);
+      setListo(true);
+    });
+  };
+
+  return (
+    <form onSubmit={enviar} noValidate className="mt-12 flex max-w-xl flex-col gap-6">
+      <h2 className="text-2xl font-extrabold">Cambiar la contraseña</h2>
+      <Campo etiqueta="Contraseña actual" type="password" autoComplete="current-password" {...f.campo('actual')} />
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Campo etiqueta="Contraseña nueva" type="password" autoComplete="new-password" ayuda="Mínimo 8 caracteres" {...f.campo('clave')} />
+        <Campo etiqueta="Repita la contraseña" type="password" autoComplete="new-password" {...f.campo('repetida')} />
+      </div>
+      {f.aviso && <Aviso>{f.aviso}</Aviso>}
+      {listo && <Aviso tono="ok">Su contraseña quedó cambiada.</Aviso>}
+      <button type="submit" className="boton-borde min-h-14" disabled={f.enviando}>Cambiar contraseña</button>
+    </form>
+  );
+}
+
+export default function Perfil() {
+  const { sesion, entrar } = useSesion();
+  const { datos, error, recargar } = useDatos<Usuario>('/cuenta');
+  const [guardado, setGuardado] = useState(false);
+  const f = useFormulario({ nombre: '', correo: '', nacionalidad: '' });
+  const { setDatos } = f;
+
+  useEffect(() => {
+    if (datos) setDatos({ nombre: datos.nombre, correo: datos.correo, nacionalidad: datos.nacionalidad });
+  }, [datos, setDatos]);
+
+  if (!datos) return <Espera error={error} reintentar={recargar} />;
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    setGuardado(false);
+    f.enviar({
+      nombre: nombreValido(f.datos.nombre) ? '' : 'Escriba su nombre completo, sin números.',
+      correo: /^\S+@\S+\.\S+$/.test(f.datos.correo) ? '' : 'El correo no es válido. Ejemplo: nombre@correo.cl',
+      nacionalidad: f.datos.nacionalidad ? '' : 'Elija su nacionalidad.',
+    }, async () => {
+      const u = await pedir<Usuario>('/cuenta', 'PUT', f.datos);
+      if (sesion) entrar({ ...sesion, nombre: u.nombre, nacionalidad: u.nacionalidad });
+      setGuardado(true);
+    });
+  };
+
+  return (
+    <>
+      <h1 className="titulo">Mis datos</h1>
+      <p className="mt-3 text-lg text-gris">Documento {documento(datos.documento)}. No se puede cambiar.</p>
+      <form onSubmit={enviar} noValidate className="mt-8 flex max-w-xl flex-col gap-6">
+        <Campo etiqueta="Nombre completo" {...f.campo('nombre')} />
+        <Campo etiqueta="Correo" type="email" {...f.campo('correo')} />
+        <Campo etiqueta="Nacionalidad" opciones={PAISES} {...f.campo('nacionalidad')} />
+        {f.aviso && <Aviso>{f.aviso}</Aviso>}
+        {guardado && <Aviso tono="ok">Sus datos quedaron guardados.</Aviso>}
+        <button type="submit" className="boton min-h-14" disabled={f.enviando}>Guardar</button>
+      </form>
+      <CambiarClave />
+    </>
+  );
+}

@@ -1,0 +1,173 @@
+package cl.pasolisto.servicio;
+
+import cl.pasolisto.config.ErrorApi;
+import cl.pasolisto.dto.Acceso;
+import cl.pasolisto.modelo.Rol;
+import cl.pasolisto.modelo.Usuario;
+import cl.pasolisto.repositorio.UsuarioRepository;
+import cl.pasolisto.seguridad.JwtService;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class AccesoService {
+
+    private static final List<String[]> PRUEBAS = List.of(
+            new String[]{"Pasajera", "44.444.444-4"}, new String[]{"Funcionaria PDI", "11.111.111-1"},
+            new String[]{"Inspector SAG", "22.222.222-2"}, new String[]{"Administradora", "33.333.333-3"});
+    private static final int MAX_FALLOS = 5;
+    private static final Duration BLOQUEO = Duration.ofMinutes(5);
+
+    private record Fallos(int cantidad, Instant ultimo) {
+    }
+
+    private final UsuarioRepository usuarios;
+    private final PasswordEncoder encoder;
+    private final JwtService jwt;
+    private final CodigoService codigos;
+    private final AuditoriaService auditoria;
+    private final CorreoService correos;
+    private final Map<String, Fallos> fallos = new ConcurrentHashMap<>();
+
+    @Value("${app.demo.activa}")
+    private boolean demo;
+
+    @Value("${app.demo.clave}")
+    private String claveDemo;
+
+    public List<Acceso.Prueba> pruebas() {
+        if (!demo) return List.of();
+        return PRUEBAS.stream().map(p -> new Acceso.Prueba(p[0], p[1], claveDemo, !p[0].equals("Pasajera"))).toList();
+    }
+
+    public Acceso.Sesion entrar(Acceso.Entrada datos) {
+        String documento = Validador.normalizar(datos.documento());
+        revisarBloqueo(documento);
+        Usuario usuario = usuarios.findByDocumento(documento)
+                .filter(u -> encoder.matches(datos.clave(), u.getClave()))
+                .orElseThrow(() -> fallo(documento));
+        if (!usuario.isActivo()) {
+            throw new ErrorApi(HttpStatus.FORBIDDEN, "Su cuenta está desactivada. Pida ayuda al administrador.", Map.of());
+        }
+        if (datos.funcionario() == (usuario.getRol() == Rol.TURISTA)) {
+            throw ErrorApi.invalido(datos.funcionario()
+                    ? "Esta cuenta es de pasajero. Entre por la pestaña Pasajeros."
+                    : "Esta cuenta es de funcionario. Entre por la pestaña Funcionarios.");
+        }
+        if (usuario.getRol() == Rol.ADMIN) {
+            if (Validador.vacio(datos.codigo())) {
+                String codigo = codigos.crear("entrar", documento);
+                return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
+            }
+            if (!codigos.usar("entrar", documento, datos.codigo().trim())) {
+                throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
+            }
+        }
+        fallos.remove(documento);
+        auditoria.anotar(usuario, "Entró al sistema", "");
+        return sesion(usuario);
+    }
+
+    public Acceso.Sesion registrar(Acceso.Registro datos) {
+        if (!Validador.documento(datos.documento())) {
+            throw ErrorApi.campos(Map.of("documento", "El documento no es válido. Ejemplo: 12.345.678-5"));
+        }
+        exigirNombre(datos.nombre());
+        if (Validador.edad(datos.nacimiento()) < 18) {
+            throw ErrorApi.campos(Map.of("nacimiento", "Debe ser mayor de 18 años para crear una cuenta."));
+        }
+        String documento = Validador.normalizar(datos.documento());
+        if (usuarios.existsByDocumento(documento)) {
+            throw ErrorApi.campos(Map.of("documento", "Ya existe una cuenta con este documento."));
+        }
+        Usuario u = new Usuario();
+        u.setDocumento(documento);
+        u.setNombre(datos.nombre().trim());
+        u.setCorreo(datos.correo().trim());
+        u.setNacionalidad(datos.nacionalidad());
+        u.setNacimiento(datos.nacimiento());
+        u.setClave(encoder.encode(datos.clave()));
+        u.setRol(Rol.TURISTA);
+        usuarios.save(u);
+        auditoria.anotar(u, "Creó su cuenta", "");
+        correos.bienvenida(u);
+        return sesion(u);
+    }
+
+    public Acceso.CodigoEnviado recuperar(Acceso.Recuperar datos) {
+        String documento = Validador.normalizar(datos.documento());
+        boolean coincide = usuarios.findByDocumento(documento)
+                .filter(u -> u.getCorreo().equalsIgnoreCase(datos.correo().trim())).isPresent();
+        String codigo = coincide ? codigos.crear("clave", documento) : null;
+        return new Acceso.CodigoEnviado("Si los datos coinciden, enviamos un código de 6 dígitos a su correo.", demo ? codigo : null);
+    }
+
+    public void restablecer(Acceso.Restablecer datos) {
+        String documento = Validador.normalizar(datos.documento());
+        if (!codigos.usar("clave", documento, datos.codigo().trim())) {
+            throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
+        }
+        Usuario u = usuarios.findByDocumento(documento).orElseThrow(() -> ErrorApi.noExiste("La cuenta no existe."));
+        guardarClave(u, datos.clave());
+        fallos.remove(documento);
+    }
+
+    public Acceso.Sesion cambiarClave(Usuario usuario, Acceso.CambioClave datos) {
+        if (!encoder.matches(datos.actual(), usuario.getClave())) {
+            throw ErrorApi.campos(Map.of("actual", "La contraseña actual no es correcta."));
+        }
+        guardarClave(usuario, datos.clave());
+        return sesion(usuario);
+    }
+
+    public Usuario editar(Usuario usuario, Acceso.Perfil datos) {
+        exigirNombre(datos.nombre());
+        usuario.setNombre(datos.nombre().trim());
+        usuario.setCorreo(datos.correo().trim());
+        usuario.setNacionalidad(datos.nacionalidad());
+        auditoria.anotar(usuario, "Editó su perfil", "");
+        return usuarios.save(usuario);
+    }
+
+    private void guardarClave(Usuario u, String clave) {
+        u.setClave(encoder.encode(clave));
+        u.setClaveCambiada(Instant.now().truncatedTo(ChronoUnit.SECONDS));
+        usuarios.save(u);
+        auditoria.anotar(u, "Cambió su contraseña", "");
+        correos.claveCambiada(u);
+    }
+
+    private Acceso.Sesion sesion(Usuario u) {
+        return new Acceso.Sesion(jwt.crear(u), u.getNombre(), u.getDocumento(), u.getNacionalidad(), u.getRol(), u.isSupervisor(), false, null);
+    }
+
+    private static void exigirNombre(String nombre) {
+        if (!Validador.nombre(nombre)) throw ErrorApi.campos(Map.of("nombre", "Escriba su nombre completo, sin números."));
+    }
+
+    private void revisarBloqueo(String documento) {
+        Fallos f = fallos.get(documento);
+        if (f == null || f.cantidad() < MAX_FALLOS) return;
+        if (Instant.now().isAfter(f.ultimo().plus(BLOQUEO))) {
+            fallos.remove(documento);
+            return;
+        }
+        throw new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere 5 minutos y vuelva a probar.", Map.of());
+    }
+
+    private ErrorApi fallo(String documento) {
+        auditoria.avisar(usuarios.findByDocumento(documento).orElse(null), "Falló al entrar", "Contraseña o documento incorrectos");
+        fallos.merge(documento, new Fallos(1, Instant.now()), (a, b) -> new Fallos(a.cantidad() + 1, b.ultimo()));
+        return new ErrorApi(HttpStatus.UNAUTHORIZED, "El documento o la contraseña no son correctos.", Map.of());
+    }
+}
