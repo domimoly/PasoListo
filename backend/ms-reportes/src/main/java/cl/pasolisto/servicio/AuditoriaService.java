@@ -17,6 +17,10 @@ public class AuditoriaService {
         return registros.findTop200ByOrderByFechaDescIdDesc();
     }
 
+    public List<Auditoria> recientes() {
+        return registros.findTop7ByOrderByFechaDescIdDesc();
+    }
+
     public void guardar(Anotacion datos) {
         Auditoria a = new Auditoria();
         a.setFecha(datos.fecha());

@@ -80,7 +80,7 @@ public class ReporteService {
         return new Informes.Resumen(deHoy.size(), ayer, deHoy.stream().filter(c -> c.estado() == EstadoTransito.INSPECCION).count(),
                 notificaciones.alertasSinResolver(), pendientes.vehiculos(), pendientes.declaraciones(), equipos.enLinea(), equipos.total(),
                 ultimasHoras(recientes, ahora), estados(deHoy.stream().map(Cruce::estado).toList()),
-                auditoria.ultimos().stream().limit(7).toList());
+                auditoria.recientes());
     }
 
     private Double variacion(int total, Informes.Tipo tipo, String paso, LocalDateTime desde, LocalDateTime hasta) {
