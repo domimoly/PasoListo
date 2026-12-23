@@ -1,6 +1,0 @@
-{
-  "name": "TransitBorder",
-  "description": "Aplicación móvil de control aduanero para funcionarios de Aduanas Chile y Oficiales de PDI. Permite validar identidad, registrar el tránsito de menores de edad y verificar autorizaciones notariales.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
