@@ -1,10 +1,8 @@
 package cl.pasolisto.dto;
 
+import cl.pasolisto.comun.EstadoServicio;
+import cl.pasolisto.comun.EstadoTransito;
 import cl.pasolisto.modelo.Auditoria;
-import cl.pasolisto.modelo.EstadoTransito;
-import cl.pasolisto.modelo.Evento;
-import cl.pasolisto.modelo.Tramite;
-import cl.pasolisto.modelo.Transito;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -35,23 +33,9 @@ public final class Informes {
                           List<Punto> horas, Map<EstadoTransito, Long> estados, List<Auditoria> actividad) {
     }
 
-    public record Detalle(Transito transito, List<Evento> eventos) {
+    public record Servicio(String id, String nombre, EstadoServicio estado) {
     }
 
-    public record Turno(long controles, long conAlerta, long enInspeccion) {
-    }
-
-    public record Revision(String nombre, boolean bien, String detalle) {
-    }
-
-    public record Hallado(Tramite tramite, List<Revision> revisiones, Detalle transito) {
-    }
-
-    public record Pagina<T>(List<T> filas, long total, int pagina, int paginas) {
-    }
-
-    public record Infraestructura(double cpu, double memoria, long memoriaUsada, long memoriaTotal, double disco,
-                                  double latencia, String base, int conexiones, int maximoConexiones, long minutosActivo,
-                                  int hilos, List<String> registro) {
+    public record Infraestructura(double cpu, double memoria, long memoriaUsada, long memoriaTotal, double disco, String base, List<Servicio> servicios) {
     }
 }

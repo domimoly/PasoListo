@@ -1,6 +1,7 @@
 package cl.pasolisto.modelo;
 
-import cl.pasolisto.seguridad.CampoCifrado;
+import cl.pasolisto.comun.CampoCifrado;
+import cl.pasolisto.comun.Rol;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;

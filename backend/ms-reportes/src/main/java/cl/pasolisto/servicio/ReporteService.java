@@ -1,20 +1,15 @@
 package cl.pasolisto.servicio;
 
-import cl.pasolisto.config.ErrorApi;
+import cl.pasolisto.clientes.Cruces;
+import cl.pasolisto.clientes.Documentos;
+import cl.pasolisto.clientes.Identidad;
+import cl.pasolisto.clientes.Notificaciones;
+import cl.pasolisto.clientes.Vehiculos;
+import cl.pasolisto.comun.Cruce;
+import cl.pasolisto.comun.ErrorApi;
+import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Informes;
-import cl.pasolisto.modelo.EstadoAlerta;
-import cl.pasolisto.modelo.EstadoDispositivo;
-import cl.pasolisto.modelo.EstadoTramite;
-import cl.pasolisto.modelo.EstadoTransito;
-import cl.pasolisto.modelo.Sentido;
-import cl.pasolisto.modelo.TipoControl;
-import cl.pasolisto.modelo.TipoTramite;
-import cl.pasolisto.modelo.Transito;
-import cl.pasolisto.repositorio.AlertaRepository;
-import cl.pasolisto.repositorio.ControlRepository;
-import cl.pasolisto.repositorio.DispositivoRepository;
-import cl.pasolisto.repositorio.TramiteRepository;
-import cl.pasolisto.repositorio.TransitoRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -38,14 +33,10 @@ public class ReporteService {
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("es-CL"));
     private static final int MAX_DIAS = 92;
 
-    private record Cruce(LocalDateTime fecha, String paso, boolean ingreso, int personas, EstadoTransito estado, Integer minutos, double toneladas) {
-    }
-
-    private final TransitoRepository transitos;
-    private final TramiteRepository tramites;
-    private final ControlRepository controles;
-    private final AlertaRepository alertas;
-    private final DispositivoRepository dispositivos;
+    private final Vehiculos vehiculos;
+    private final Documentos documentos;
+    private final Identidad identidad;
+    private final Notificaciones notificaciones;
     private final AuditoriaService auditoria;
 
     public Informes.Reporte reporte(Informes.Tipo tipo, LocalDate primero, LocalDate ultimo, String paso) {
@@ -81,42 +72,30 @@ public class ReporteService {
     public Informes.Resumen resumen() {
         LocalDateTime ahora = LocalDateTime.now();
         LocalDateTime hoy = ahora.toLocalDate().atStartOfDay();
-        List<Transito> recientes = transitos.findByFechaBetween(hoy.minusDays(1), ahora);
-        List<Transito> deHoy = recientes.stream().filter(t -> !t.getFecha().isBefore(hoy)).toList();
-        long ayer = recientes.stream().filter(t -> t.getFecha().isBefore(ahora.minusDays(1))).count();
-        var equipos = dispositivos.findAll();
-        return new Informes.Resumen(deHoy.size(), ayer,
-                deHoy.stream().filter(t -> t.getEstado() == EstadoTransito.INSPECCION).count(),
-                alertas.countByEstadoNot(EstadoAlerta.RESUELTA),
-                tramites.countByTipoAndEstado(TipoTramite.VEHICULO, EstadoTramite.PENDIENTE),
-                tramites.countByTipoAndEstado(TipoTramite.SAG, EstadoTramite.PENDIENTE),
-                equipos.stream().filter(d -> d.getEstado() != EstadoDispositivo.SIN_RESPUESTA).count(), equipos.size(),
-                ultimasHoras(recientes, ahora), estados(deHoy.stream().map(Transito::getEstado).toList()),
+        List<Cruce> recientes = vehiculos.entre(hoy.minusDays(1).toString(), ahora.toString());
+        List<Cruce> deHoy = recientes.stream().filter(c -> !c.fecha().isBefore(hoy)).toList();
+        long ayer = recientes.stream().filter(c -> c.fecha().isBefore(ahora.minusDays(1))).count();
+        Documentos.Pendientes pendientes = documentos.pendientes();
+        Vehiculos.EnLinea equipos = vehiculos.dispositivos();
+        return new Informes.Resumen(deHoy.size(), ayer, deHoy.stream().filter(c -> c.estado() == EstadoTransito.INSPECCION).count(),
+                notificaciones.alertasSinResolver(), pendientes.vehiculos(), pendientes.declaraciones(), equipos.enLinea(), equipos.total(),
+                ultimasHoras(recientes, ahora), estados(deHoy.stream().map(Cruce::estado).toList()),
                 auditoria.ultimos().stream().limit(7).toList());
     }
 
     private Double variacion(int total, Informes.Tipo tipo, String paso, LocalDateTime desde, LocalDateTime hasta) {
-        boolean hayHistoria = transitos.findFirstByOrderByFechaAsc().filter(t -> t.getFecha().isBefore(desde.plusDays(1))).isPresent();
-        int antes = hayHistoria ? cruces(tipo, paso, desde, hasta).size() : 0;
+        LocalDateTime primero = vehiculos.primero();
+        int antes = primero != null && primero.isBefore(desde.plusDays(1)) ? cruces(tipo, paso, desde, hasta).size() : 0;
         return antes == 0 ? null : Math.round((total - antes) * 1000.0 / antes) / 10.0;
     }
 
     private List<Cruce> cruces(Informes.Tipo tipo, String paso, LocalDateTime desde, LocalDateTime hasta) {
-        List<Cruce> lista = switch (tipo) {
-            case MENORES -> controles.findByTipoAndFechaBetween(TipoControl.MENOR, desde, hasta).stream()
-                    .map(c -> new Cruce(c.getFecha(), c.getPaso(), !"Salida del país".equals(c.getMovimiento()), 1,
-                            c.isAprobado() ? EstadoTransito.APROBADO : EstadoTransito.RECHAZADO, null, 0)).toList();
-            case SAG -> tramites.findByTipoAndEstadoNotAndCreadoBetween(TipoTramite.SAG, EstadoTramite.BORRADOR, desde, hasta).stream()
-                    .map(t -> new Cruce(t.getCreado(), t.getPaso(), true, 1, switch (t.getEstado()) {
-                        case APROBADO -> EstadoTransito.APROBADO;
-                        case RECHAZADO -> EstadoTransito.RECHAZADO;
-                        default -> EstadoTransito.INSPECCION;
-                    }, null, 0)).toList();
-            default -> transitos.findByFechaBetween(desde, hasta).stream()
-                    .map(t -> new Cruce(t.getFecha(), t.getPaso(), t.getSentido() == Sentido.INGRESO, t.getPersonas(), t.getEstado(), t.getMinutos(),
-                            t.getToneladas() == null ? 0 : t.getToneladas().doubleValue())).toList();
+        Cruces origen = switch (tipo) {
+            case MENORES -> identidad;
+            case SAG -> documentos;
+            default -> vehiculos;
         };
-        return lista.stream()
+        return origen.entre(desde.toString(), hasta.toString()).stream()
                 .filter(c -> Validador.vacio(paso) || paso.equals(c.paso()))
                 .filter(c -> tipo != Informes.Tipo.INGRESOS || c.ingreso())
                 .filter(c -> tipo != Informes.Tipo.SALIDAS || !c.ingreso()).toList();
@@ -135,9 +114,9 @@ public class ReporteService {
         return serie;
     }
 
-    private static List<Informes.Punto> ultimasHoras(List<Transito> lista, LocalDateTime ahora) {
+    private static List<Informes.Punto> ultimasHoras(List<Cruce> lista, LocalDateTime ahora) {
         Map<LocalDateTime, Long> cuenta = lista.stream()
-                .collect(Collectors.groupingBy(t -> t.getFecha().truncatedTo(ChronoUnit.HOURS), Collectors.counting()));
+                .collect(Collectors.groupingBy(c -> c.fecha().truncatedTo(ChronoUnit.HOURS), Collectors.counting()));
         List<Informes.Punto> serie = new ArrayList<>();
         for (int i = 11; i >= 0; i--) {
             LocalDateTime hora = ahora.minusHours(i).truncatedTo(ChronoUnit.HOURS);
