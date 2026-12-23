@@ -5,4 +5,5 @@ target/
 *.log
 .idea/
 .vscode/
-backend/src/main/resources/static/
+backend/ms-gateway/src/main/resources/static/
+backend/registros/

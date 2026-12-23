@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: ms-gateway
+
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: notificaciones
+              uri: lb://ms-notificaciones
+              predicates:
+                - Path=/api/cuenta/mensajes,/api/sag/alertas/**,/api/admin/alertas
+
+            - id: seguridad
+              uri: lb://ms-seguridad
+              predicates:
+                - Path=/api/acceso/**,/api/cuenta/**,/api/admin/usuarios/**
+
+            - id: documentos
+              uri: lb://ms-documentos
+              predicates:
+                - Path=/api/consulta,/api/pasajero/**,/api/control/tramites/**,/api/sag/declaraciones/**,/api/admin/vehiculos,/api/admin/declaraciones
+
+            - id: vehiculos
+              uri: lb://ms-vehiculos
+              predicates:
+                - Path=/api/control/transitos/**,/api/admin/transitos/**,/api/admin/dispositivos/**
+
+            - id: identidad
+              uri: lb://ms-identidad
+              predicates:
+                - Path=/api/control/**,/api/admin/personas
+
+            - id: reportes
+              uri: lb://ms-reportes
+              predicates:
+                - Path=/api/admin/resumen,/api/admin/reportes,/api/admin/infraestructura,/api/admin/auditoria
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
