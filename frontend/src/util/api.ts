@@ -18,8 +18,17 @@ export function guardarSesion(sesion: Sesion | null) {
   else sessionStorage.removeItem(LLAVE);
 }
 
+export function cerrarSesion() {
+  guardarSesion(null);
+  window.dispatchEvent(new Event('sesion-terminada'));
+}
+
 export async function pedir<T = void>(ruta: string, metodo = 'GET', datos?: unknown): Promise<T> {
   const token = leerSesion()?.token;
+  if (import.meta.env.MODE === 'demo') {
+    const { responder } = await import('../demo/servidor');
+    return responder(ruta, metodo, datos, token) as T;
+  }
   let respuesta: Response;
   try {
     respuesta = await fetch(`/api${ruta}`, {
@@ -41,9 +50,6 @@ export async function pedir<T = void>(ruta: string, metodo = 'GET', datos?: unkn
     throw new FalloApi('El servidor no está disponible. Intente de nuevo en unos minutos.', respuesta.status);
   }
   if (respuesta.ok) return json as T;
-  if (respuesta.status === 401 && token) {
-    guardarSesion(null);
-    window.dispatchEvent(new Event('sesion-terminada'));
-  }
+  if (respuesta.status === 401 && token) cerrarSesion();
   throw new FalloApi(json?.mensaje ?? 'El servidor no está disponible. Intente de nuevo en unos minutos.', respuesta.status, json?.campos);
 }
