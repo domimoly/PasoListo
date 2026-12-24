@@ -18,6 +18,8 @@ Una página web donde el pasajero declara su vehículo, a los menores que viajan
 ![Spring Cloud](https://img.shields.io/badge/Spring_Cloud-Eureka_y_Gateway-6DB33F?style=for-the-badge&logo=spring&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 
+### [Abrir PasoListo en línea](https://domimoly.github.io/PasoListo/)
+
 </div>
 
 **Asignatura:** RQY1102 – Ingeniería de Software · Duoc UC · 2026.
@@ -96,6 +98,12 @@ El grupo hizo la planificación, la especificación de requisitos (IEEE 830), lo
 
 ## Cómo probarlo
 
+### En línea
+
+La [versión en línea](https://domimoly.github.io/PasoListo/) es una demostración en GitHub Pages con los cuatro perfiles. Como ahí no hay servidor, las reglas del backend se imitan en el navegador (`frontend/src/demo`): lo que se escribe queda en esa pestaña y se borra al recargar. GitHub Actions corre las pruebas y la publica con cada cambio.
+
+### En su equipo
+
 Requisitos: Java 17 y Node.js 22, o superiores.
 
 En Windows, abra `iniciar.cmd`. Prepara la página, compila y enciende los servicios con bases de datos en memoria, y abre <http://localhost:8080>. Necesita unos 3 GB de memoria libre. Lo que escribe cada servicio queda en `backend/registros`.
@@ -126,6 +134,8 @@ cd frontend
 npm install
 npm run dev
 ```
+
+`npm run build` prepara la página que entrega el gateway, sin nada de la demostración. `npm run demo` prepara la versión en línea.
 
 ### Con MySQL y Docker
 
@@ -182,11 +192,11 @@ Copie `.env.example` como `.env`, complete las tres claves (`JWT_SECRET` necesit
 
 ## Qué es simulado
 
-Los registros de identidad, de notarías y de la aduana argentina, los dispositivos de los pasos y los cruces son datos inventados. Los correos no salen a internet: quedan en la sección Mensajes de cada cuenta.
+Los registros de identidad, de notarías y de la aduana argentina, los dispositivos de los pasos y los cruces son datos inventados. Los correos no salen a internet: quedan en la sección Mensajes de cada cuenta. En la versión en línea también es inventado el estado de los microservicios.
 
 ## Pruebas
 
-Son 123 pruebas: 56 en la página (Vitest) y 67 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
+Son 137 pruebas: 70 en la página (Vitest), 14 de ellas para la demostración, y 67 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
 
 ```powershell
 cd frontend; npm test
@@ -197,7 +207,7 @@ cd ../backend; .\mvnw test
 
 ```
 backend/    Microservicios en Spring Boot, uno por carpeta, y la biblioteca comun
-frontend/   Página en React: paginas por rol, componentes y utilidades
+frontend/   Página en React: paginas por rol, componentes, utilidades y la demostración en línea
 docs/       Casos de prueba y manual del prototipo del curso
 capturas/   Imágenes de este documento
 ```
