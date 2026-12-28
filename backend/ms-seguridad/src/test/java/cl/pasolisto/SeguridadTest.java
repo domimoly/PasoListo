@@ -18,10 +18,13 @@ import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
+import cl.pasolisto.modelo.Usuario;
+import cl.pasolisto.repositorio.UsuarioRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -43,6 +46,8 @@ class SeguridadTest {
 
     @MockitoBean
     private Buzon buzon;
+    @Autowired
+    private UsuarioRepository usuarios;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -93,6 +98,33 @@ class SeguridadTest {
                 .andExpect(jsonPath("$.token").isEmpty()), "$.codigoDemo");
         entrar("33333333-3", "transito2026", true, "nada").andExpect(status().isBadRequest());
         entrar("33333333-3", "transito2026", true, codigo).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void pedirOtroCodigoNoDevuelveLosIntentosGastados() throws Exception {
+        registrar("PRUEBA03", "1990-01-01").andExpect(status().isCreated());
+        String pedido = "{\"documento\":\"PRUEBA03\",\"correo\":\"t@ejemplo.cl\"}";
+        String cambio = "{\"documento\":\"PRUEBA03\",\"codigo\":\"%s\",\"clave\":\"nueva12345\"}";
+        String codigo = "";
+        for (int i = 0; i < 5; i++) {
+            codigo = leer(como(null, post("/api/acceso/recuperar"), pedido).andExpect(status().isOk()), "$.codigoDemo");
+            como(null, post("/api/acceso/restablecer"), cambio.formatted("nada")).andExpect(status().isBadRequest());
+        }
+        como(null, post("/api/acceso/restablecer"), cambio.formatted(codigo)).andExpect(status().isBadRequest());
+        como(null, post("/api/acceso/recuperar"), pedido).andExpect(status().isOk()).andExpect(jsonPath("$.codigoDemo").isEmpty());
+    }
+
+    @Test
+    void elAdministradorEsperaTrasCincoCodigosMalos() throws Exception {
+        Usuario otra = usuarios.findByDocumento("33333333-3").orElseThrow();
+        Usuario u = new Usuario();
+        BeanUtils.copyProperties(otra, u, "id");
+        u.setDocumento("PRUEBA04");
+        usuarios.save(u);
+        entrar("PRUEBA04", "transito2026", true, "").andExpect(jsonPath("$.pideCodigo", is(true)));
+        for (int i = 0; i < 5; i++) entrar("PRUEBA04", "transito2026", true, "nada").andExpect(status().isBadRequest());
+        entrar("PRUEBA04", "transito2026", true, "").andExpect(status().isTooManyRequests());
+        verify(buzon, times(5)).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).detalle().equals("Código incorrecto")));
     }
 
     @Test

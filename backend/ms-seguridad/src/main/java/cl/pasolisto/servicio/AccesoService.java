@@ -76,10 +76,11 @@ public class AccesoService {
         }
         if (usuario.getRol() == Rol.ADMIN) {
             if (Validador.vacio(datos.codigo())) {
-                String codigo = codigos.crear("entrar", documento);
+                String codigo = codigos.crear("entrar", documento).orElseThrow(() -> demasiados(15));
                 return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
             }
             if (!codigos.usar("entrar", documento, datos.codigo().trim())) {
+                auditor.avisar(usuario.pase(), "Falló al entrar", "Código incorrecto");
                 throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
             }
         }
@@ -122,7 +123,7 @@ public class AccesoService {
         String documento = Validador.normalizar(datos.documento());
         boolean coincide = usuarios.findByDocumento(documento)
                 .filter(u -> u.getCorreo().equalsIgnoreCase(datos.correo().trim())).isPresent();
-        String codigo = coincide ? codigos.crear("clave", documento) : null;
+        String codigo = coincide ? codigos.crear("clave", documento).orElse(null) : null;
         return new Acceso.CodigoEnviado("Si los datos coinciden, enviamos un código de 6 dígitos a su correo.", demo ? codigo : null);
     }
 
@@ -195,7 +196,11 @@ public class AccesoService {
             fallos.remove(documento);
             return;
         }
-        throw new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere 5 minutos y vuelva a probar.", Map.of());
+        throw demasiados(5);
+    }
+
+    private static ErrorApi demasiados(int minutos) {
+        return new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere " + minutos + " minutos y vuelva a probar.", Map.of());
     }
 
     private ErrorApi fallo(String documento) {
