@@ -5,13 +5,13 @@ import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Mensaje;
 import cl.pasolisto.comun.Opciones;
+import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.CuentaNueva;
 import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.UsuarioRepository;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,8 +29,8 @@ public class UsuarioService {
     private final Auditor auditor;
     private final Buzon buzon;
 
-    public List<Usuario> todos() {
-        return usuarios.findAll().stream().sorted(Comparator.comparing(Usuario::getRol).thenComparing(Usuario::getNombre)).toList();
+    public List<Usuario> todos(int pagina) {
+        return usuarios.funcionariosPrimero(Partes.de(pagina));
     }
 
     public Usuario crear(Pase admin, CuentaNueva datos) {

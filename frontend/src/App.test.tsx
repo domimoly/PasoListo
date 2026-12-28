@@ -26,6 +26,8 @@ const llenar = async (campos: Record<string, string>) => {
 
 const BASE: Record<string, unknown> = {
   '/control/turno': { controles: 3, conAlerta: 1, enInspeccion: 2 },
+  '/sag/turno': { porRevisar: 0, ultima: null, enviada: null },
+  '/sag/alertas/novedades': { abiertas: 0, sinResolver: 0, ultima: 0 },
   '/cuenta': { nombre: 'Persona de Prueba', documento: '11111111-1', paso: 'Chacalluta', accesoAnterior: null },
 };
 const responder = (rutas: Record<string, unknown> = {}) => servidor.mockImplementation((ruta) => [200, { ...BASE, ...rutas }[ruta] ?? []]);
@@ -392,7 +394,7 @@ describe('Menú', () => {
 });
 
 describe('Inspector SAG', () => {
-  const alerta = (estado: string) => ({ '/sag/alertas': [{ id: 1, nivel: 'ALTA', estado, titulo: 'Miel sin certificado', detalle: '', folio: 'SAG-1', pasajero: 'Mateo', paso: 'Chacalluta', creada: '2026-12-01T10:00:00' }] });
+  const alerta = (estado: string) => ({ '/sag/alertas/novedades': { abiertas: Number(estado === 'ABIERTA'), sinResolver: Number(estado !== 'RESUELTA'), ultima: 1 }, '/sag/alertas': [{ id: 1, nivel: 'ALTA', estado, titulo: 'Miel sin certificado', detalle: '', folio: 'SAG-1', pasajero: 'Mateo', paso: 'Chacalluta', creada: '2026-12-01T10:00:00' }] });
 
   test.each([['ABIERTA', 'Alertas, hay alertas nuevas'], ['RESUELTA', 'Alertas']])('con una alerta %s el menú dice «%s»', async (estado, nombre) => {
     responder(alerta(estado));
@@ -406,6 +408,21 @@ describe('Inspector SAG', () => {
     abrir('/sag/alertas', 'SAG');
     expect(await screen.findByText('La resuelve el supervisor regional.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Resolver' })).toBeNull();
+  });
+});
+
+describe('Listas largas', () => {
+  const registro = (id: number) => ({ id, fecha: '2026-12-01T10:00:00', nombre: `Persona ${id}`, rol: null, accion: 'Entró al sistema', detalle: '', ip: '10.0.0.1', atencion: false });
+
+  test('traen las primeras 100 filas y el resto al pedirlas', async () => {
+    const todas = Array.from({ length: 130 }, (_, i) => registro(130 - i));
+    responder({ '/admin/auditoria': todas.slice(0, 100), '/admin/auditoria?pagina=1': todas.slice(100) });
+    abrir('/admin/auditoria', 'ADMIN');
+    expect(await screen.findByText('100 de 100 cargadas')).toBeTruthy();
+    expect(servidor.mock.calls.some(([ruta]) => ruta.includes('pagina='))).toBe(false);
+    await boton('Cargar más antiguas');
+    expect(await screen.findByText('130 de 130')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cargar más antiguas' })).toBeNull();
   });
 });
 

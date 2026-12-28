@@ -2,8 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { bajarExcel } from '../util/excel';
 import { numero } from '../util/textos';
-import { useDatos } from '../util/useDatos';
-import { Espera } from './Aviso';
+import { usePartes } from '../util/usePartes';
+import { CargarMas, Espera } from './Aviso';
 import Campo from './Campo';
 import { Paginas, Tabla } from './Tabla';
 
@@ -24,7 +24,7 @@ type Props<T> = {
 const POR_PAGINA = 12;
 
 export default function Listado<T extends object>({ titulo, resumen, ruta, columnas, id, buscar, filtros, accion, crear }: Props<T>) {
-  const { datos, setDatos, error, recargar } = useDatos<T[]>(ruta);
+  const { datos, setDatos, error, hayMas, recargar, cargarMas } = usePartes<T>(ruta, id);
   const [texto, setTexto] = useState('');
   const [elegidas, setElegidas] = useState<Record<string, string>>({});
   const [pagina, setPagina] = useState(0);
@@ -45,7 +45,7 @@ export default function Listado<T extends object>({ titulo, resumen, ruta, colum
     <div className="flex flex-1 flex-col gap-6 px-6 py-8 lg:px-9">
       <div className="flex flex-col gap-3">
         <h1 className="titulo">{titulo}</h1>
-        <p className="text-lg text-gris">{resumen(datos)}</p>
+        <p className="text-lg text-gris">{hayMas && 'De lo más reciente: '}{resumen(datos)}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[min(14rem,100%)] flex-1"><Campo etiqueta={buscar} type="search" valor={texto} alCambiar={(v) => { setTexto(v); setPagina(0); }} /></div>
@@ -64,7 +64,8 @@ export default function Listado<T extends object>({ titulo, resumen, ruta, colum
         {crear?.((nueva) => setDatos([nueva, ...datos]))}
       </div>
       <Tabla columnas={[...columnas, ...extra]} filas={visibles} id={id} vacio="No hay resultados con esa búsqueda." />
-      <Paginas pagina={pagina} paginas={Math.ceil(filas.length / POR_PAGINA)} ir={setPagina} texto={`${numero(filas.length)} de ${numero(datos.length)}`} />
+      <Paginas pagina={pagina} paginas={Math.ceil(filas.length / POR_PAGINA)} ir={setPagina} texto={`${numero(filas.length)} de ${numero(datos.length)}${hayMas ? ' cargadas' : ''}`} />
+      {hayMas && <CargarMas error={error} alPedir={cargarMas} />}
     </div>
   );
 }

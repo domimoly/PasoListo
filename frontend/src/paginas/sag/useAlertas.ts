@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Alerta } from '../../tipos';
+import type { Novedades } from '../../tipos';
 import { useDatos } from '../../util/useDatos';
 
 function sonar() {
@@ -16,15 +16,14 @@ function sonar() {
 }
 
 export function useAlertas() {
-  const consulta = useDatos<Alerta[]>('/sag/alertas', 2);
-  const conocidas = useRef<Set<number> | null>(null);
+  const { datos } = useDatos<Novedades>('/sag/alertas/novedades', 2);
+  const conocida = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!consulta.datos) return;
-    const abiertas = consulta.datos.filter((a) => a.estado === 'ABIERTA').map((a) => a.id);
-    if (conocidas.current && abiertas.some((id) => !conocidas.current!.has(id))) sonar();
-    conocidas.current = new Set(abiertas);
-  }, [consulta.datos]);
+    if (!datos) return;
+    if (conocida.current !== null && datos.ultima > conocida.current) sonar();
+    conocida.current = datos.ultima;
+  }, [datos]);
 
-  return consulta;
+  return datos;
 }

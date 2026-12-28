@@ -80,6 +80,17 @@ describe('Cuentas de la demostración', () => {
 });
 
 describe('Trámites de la demostración', () => {
+  test('el SAG se entera de una declaración nueva y la ve aparte cuando la revisa', () => {
+    const antes = ver<any>(SAG, '/sag/alertas/novedades');
+    const { folio } = enviar<Tramite>(CAMILA, '/pasajero/tramites', miel());
+    expect(ver<any>(SAG, '/sag/alertas/novedades').ultima).toBeGreaterThan(antes.ultima);
+    expect(ver<any>(SAG, '/sag/turno').ultima).toBe(folio);
+    enviar(SAG, `/sag/declaraciones/${folio}`, { aprobar: true });
+    expect(ver<Tramite[]>(SAG, '/sag/declaraciones').some((t) => t.folio === folio)).toBe(false);
+    expect(ver<Tramite[]>(SAG, '/sag/declaraciones?revisadas=true')[0].folio).toBe(folio);
+    expect(ver<Tramite>(SAG, `/sag/declaraciones/${folio}`).estado).toBe('APROBADO');
+  });
+
   test('un producto sin certificado llega al SAG con su alerta y vuelve con el motivo', () => {
     const { folio } = enviar<Tramite>(CAMILA, '/pasajero/tramites', miel());
     const alerta = ver<Alerta[]>(SAG, '/sag/alertas').find((a) => a.folio === folio)!;

@@ -1,6 +1,9 @@
 package cl.pasolisto;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
@@ -25,10 +28,14 @@ import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
+import cl.pasolisto.modelo.EstadoTramite;
+import cl.pasolisto.modelo.TipoTramite;
 import cl.pasolisto.modelo.Tramite;
 import cl.pasolisto.repositorio.TramiteRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -50,6 +57,7 @@ class DocumentosTest {
 
     private static final Pase PASAJERA = new Pase("44444444-4", "Camila Soto Rojas", Rol.TURISTA, null, false, LocalDate.of(1990, 5, 14));
     private static final Pase OTRO = new Pase("AAB123456", "Mateo Funes", Rol.TURISTA, null, false, null);
+    private static final Pase ADMIN = new Pase("33333333-3", "Laura Ibáñez Pino", Rol.ADMIN, null, false, null);
     private static final Pase PDI = new Pase("11111111-1", "Andrea Lagos Vera", Rol.PDI, "Los Libertadores", false, null);
     private static final Pase SAG = new Pase("22222222-2", "Pablo Molina Díaz", Rol.SAG, null, false, null);
     private static final Pase SUPERVISORA = new Pase("55555555-5", "Elena Rojas Fuentes", Rol.SAG, null, true, null);
@@ -209,6 +217,35 @@ class DocumentosTest {
     void laDeclaracionExigeNumeroDeCertificadoYCantidadDeAnimales() throws Exception {
         crear(declaracion("Miel", true).replace("CZE-10203", "")).andExpect(jsonPath("$.campos.numeroCertificado").exists());
         crear(declaracion("Perro", true).replace("\"Producto\"", "\"Animal\"")).andExpect(jsonPath("$.campos.cantidad").exists());
+    }
+
+    @Test
+    void lasListasLleganPorPartesSinRepetirNada() throws Exception {
+        for (int i = 0; i < 101; i++) {
+            Tramite t = new Tramite();
+            t.setFolio("VH-T" + i);
+            t.setTipo(TipoTramite.VEHICULO);
+            t.setEstado(EstadoTramite.APROBADO);
+            t.setDocumento("PARTES01");
+            t.setPasajero("Cuenta Temporal");
+            tramites.save(t);
+        }
+        String primera = como(ADMIN, get("/api/admin/vehiculos"), null).andExpect(jsonPath("$", hasSize(100))).andReturn().getResponse().getContentAsString();
+        String segunda = como(ADMIN, get("/api/admin/vehiculos?pagina=1"), null).andReturn().getResponse().getContentAsString();
+        List<String> folios = new ArrayList<>(JsonPath.<List<String>>read(primera, "$[*].folio"));
+        folios.addAll(JsonPath.<List<String>>read(segunda, "$[*].folio"));
+        assertThat(folios).doesNotHaveDuplicates().contains("VH-T0", "VH-T100");
+    }
+
+    @Test
+    void elSagVeAparteLoRevisado() throws Exception {
+        String folio = leer(crear(declaracion("Miel", true)), "$.folio");
+        como(SAG, get("/api/sag/turno"), null).andExpect(jsonPath("$.ultima", is(folio)));
+        como(SAG, get("/api/sag/declaraciones"), null).andExpect(jsonPath("$[*].folio", hasItem(folio))).andExpect(jsonPath("$[*].estado", everyItem(is("PENDIENTE"))));
+        como(SAG, post("/api/sag/declaraciones/" + folio), "{\"aprobar\":true}").andExpect(status().isOk());
+        como(SAG, get("/api/sag/declaraciones?revisadas=true"), null).andExpect(jsonPath("$[*].folio", hasItem(folio)));
+        como(SAG, get("/api/sag/declaraciones/" + folio), null).andExpect(jsonPath("$.estado", is("APROBADO")));
+        como(SAG, get("/api/sag/declaraciones/" + leer(crear(vehiculo("JJKK77", 10, false)), "$.folio")), null).andExpect(status().isNotFound());
     }
 
     @ParameterizedTest

@@ -27,6 +27,26 @@ const recientes = (lista: Tramite[]) => [...lista].sort((a, b) => b.creado.local
 
 export const deCuenta = (quien: Cuenta) => recientes(base.tramites.filter((t) => t.documento === quien.documento));
 export const enviados = (tipo: Tipo) => recientes(base.tramites.filter((t) => t.tipo === tipo && t.estado !== 'BORRADOR'));
+export const declaraciones = (revisadas: boolean) => enviados('SAG').filter((t) => (t.estado !== 'PENDIENTE') === revisadas);
+
+export function declaracion(folio: string) {
+  const t = enviados('SAG').find((x) => x.folio === folio);
+  if (!t) throw noExiste(`No encontramos la declaración ${folio}.`);
+  return t;
+}
+
+export function turnoSag() {
+  const [ultima] = enviados('SAG');
+  return { porRevisar: declaraciones(false).length, ultima: ultima?.folio ?? null, enviada: ultima?.creado ?? null };
+}
+
+export const alertas = () => [...base.alertas].sort((a, b) => Number(a.estado === 'RESUELTA') - Number(b.estado === 'RESUELTA'));
+
+export const novedades = () => ({
+  abiertas: base.alertas.filter((a) => a.estado === 'ABIERTA').length,
+  sinResolver: base.alertas.filter((a) => a.estado !== 'RESUELTA').length,
+  ultima: Math.max(0, ...base.alertas.map((a) => a.id)),
+});
 
 export function propio(quien: Cuenta, folio: string) {
   const t = base.tramites.find((x) => x.folio === folio && x.documento === quien.documento);

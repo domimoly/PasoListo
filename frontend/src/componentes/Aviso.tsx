@@ -15,6 +15,15 @@ export function Espera({ error, reintentar }: { error: string; reintentar: () =>
   );
 }
 
+export function CargarMas({ error, alPedir }: { error: string; alPedir: () => void }) {
+  return (
+    <div className="mt-6 flex flex-col items-start gap-4">
+      {error && <Aviso>{error}</Aviso>}
+      <button type="button" className="boton-borde" onClick={alPedir}>Cargar más antiguas</button>
+    </div>
+  );
+}
+
 export function Datos({ filas }: { filas: [string, ReactNode][] }) {
   return (
     <dl>

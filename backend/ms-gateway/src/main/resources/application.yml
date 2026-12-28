@@ -23,7 +23,7 @@ spring:
             - id: documentos
               uri: lb://ms-documentos
               predicates:
-                - Path=/api/consulta,/api/pasajero/**,/api/control/tramites/**,/api/sag/declaraciones/**,/api/admin/vehiculos,/api/admin/declaraciones
+                - Path=/api/consulta,/api/pasajero/**,/api/control/tramites/**,/api/sag/declaraciones/**,/api/sag/turno,/api/admin/vehiculos,/api/admin/declaraciones
 
             - id: vehiculos
               uri: lb://ms-vehiculos

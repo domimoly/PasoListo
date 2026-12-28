@@ -4,7 +4,9 @@ import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
+import cl.pasolisto.dto.Novedades;
 import cl.pasolisto.dto.Riesgo;
 import cl.pasolisto.modelo.Alerta;
 import cl.pasolisto.modelo.EstadoAlerta;
@@ -32,8 +34,12 @@ public class AlertaService {
     private final Auditor auditor;
     private final Buzon buzon;
 
-    public List<Alerta> todas() {
-        return alertas.findAllByOrderByCreadaDesc();
+    public List<Alerta> todas(int pagina) {
+        return alertas.pendientesPrimero(Partes.de(pagina));
+    }
+
+    public Novedades novedades() {
+        return new Novedades(alertas.countByEstado(EstadoAlerta.ABIERTA), sinResolver(), alertas.ultima());
     }
 
     public long sinResolver() {

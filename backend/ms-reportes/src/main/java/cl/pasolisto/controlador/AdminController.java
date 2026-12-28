@@ -39,7 +39,7 @@ public class AdminController {
     }
 
     @GetMapping("/auditoria")
-    List<Auditoria> auditoria() {
-        return auditoria.ultimos();
+    List<Auditoria> auditoria(@RequestParam(defaultValue = "0") int pagina) {
+        return auditoria.ultimos(pagina);
     }
 }

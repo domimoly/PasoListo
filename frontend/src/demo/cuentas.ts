@@ -118,10 +118,8 @@ export function editar(cuenta: Cuenta, d: Pick<Cuenta, 'nombre' | 'correo' | 'na
 export const mensajes = (cuenta: Cuenta) =>
   base.correos.filter((c) => c.destino === (cuenta.rol === 'SAG' ? CASILLA_SAG : cuenta.documento)).slice(0, 50);
 
-const ORDEN = ['TURISTA', 'PDI', 'SAG', 'ADMIN'];
-
 export const usuarios = () =>
-  base.cuentas.map(publica).sort((a, b) => ORDEN.indexOf(a.rol) - ORDEN.indexOf(b.rol) || a.nombre.localeCompare(b.nombre));
+  base.cuentas.map(publica).sort((a, b) => Number(a.rol === 'TURISTA') - Number(b.rol === 'TURISTA') || b.creado.localeCompare(a.creado));
 
 type Funcionario = Pick<Cuenta, 'documento' | 'nombre' | 'correo' | 'rol' | 'paso' | 'supervisor'>;
 
