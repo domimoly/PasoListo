@@ -42,7 +42,7 @@ public class Firma {
     }
 
     Authentication leer(String token) {
-        Claims c = Jwts.parserBuilder().setSigningKey(clave).build().parseClaimsJws(token).getBody();
+        Claims c = Tokens.lector(clave).build().parseClaimsJws(token).getBody();
         String uso = c.get("uso", String.class);
         if ("servicio".equals(uso)) return autenticado(c.getSubject(), "SERVICIO");
         if (!"pase".equals(uso)) throw new JwtException("No es un pase interno");

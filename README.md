@@ -107,7 +107,7 @@ Las cuentas de prueba usan la contraseña `transito2026`:
 | Supervisora regional del SAG | `55.555.555-5` |
 | Administradora | `33.333.333-3` |
 
-Las 186 pruebas (94 de la página y 92 de los servicios) se corren así, y GitHub Actions las repite en cada pull request:
+Las 187 pruebas (94 de la página y 93 de los servicios) se corren así, y GitHub Actions las repite en cada pull request:
 
 ```powershell
 cd frontend; npm install; npm test
@@ -225,7 +225,7 @@ Los [casos de prueba](docs/casos-de-prueba.xlsx) conservan su código en las pru
 
 - **Sesión.** Las contraseñas se guardan con BCrypt. Cambiar la contraseña cierra las otras sesiones. Cerrar sesión la termina también en el servidor, y si no se usa se cierra sola: 15 minutos para los funcionarios y 30 para los pasajeros.
 - **Intentos.** Cinco contraseñas incorrectas bloquean la cuenta por 5 minutos y quedan en la auditoría con su dirección IP. Los códigos duran 5 minutos; después de cinco incorrectos, o de pedir cinco seguidos, hay que esperar 15.
-- **Permisos.** Cada servicio revisa el rol por su cuenta. El token de la sesión no sirve para hablar directo con un servicio: solo el gateway puede cambiarlo por un pase.
+- **Permisos.** Cada servicio revisa el rol por su cuenta. El token de la sesión no sirve para hablar directo con un servicio: solo el gateway puede cambiarlo por un pase. No se aceptan tokens comprimidos ni demasiado largos.
 - **Datos.** El servidor solo acepta las opciones que aparecen en los formularios, y consultar un folio exige el documento de quien hizo el trámite.
 - **Cuentas de funcionarios.** El administrador las crea, pero cada persona elige su contraseña con un código.
 - **Claves.** Van en variables de entorno, y los errores no muestran detalles internos.
