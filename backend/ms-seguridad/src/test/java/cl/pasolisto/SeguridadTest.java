@@ -163,6 +163,17 @@ class SeguridadTest {
     }
 
     @Test
+    void salirCierraSoloEsaSesion() throws Exception {
+        String primera = leer(entrar("22222222-2", "transito2026", true, ""), "$.token");
+        String segunda = leer(entrar("22222222-2", "transito2026", true, ""), "$.token");
+        for (int i = 0; i < 2; i++) como(null, post("/api/acceso/salir"), "{\"token\":\"%s\"}".formatted(primera)).andExpect(status().isNoContent());
+        pase(primera).andExpect(status().isUnauthorized());
+        pase(segunda).andExpect(status().isOk());
+        como(null, post("/api/acceso/salir"), "{\"token\":\"cualquier.cosa.falsa\"}").andExpect(status().isNoContent());
+        verify(buzon).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).accion().equals("Cerró su sesión")));
+    }
+
+    @Test
     void unaCuentaDesactivadaPierdeElAcceso() throws Exception {
         String sesion = leer(registrar("PRUEBA01", "1990-01-01"), "$.token");
         String lista = como(ADMIN, get("/api/admin/usuarios"), null).andReturn().getResponse().getContentAsString();

@@ -9,7 +9,9 @@ import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Acceso;
+import cl.pasolisto.modelo.SesionCerrada;
 import cl.pasolisto.modelo.Usuario;
+import cl.pasolisto.repositorio.SesionCerradaRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -26,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +44,7 @@ public class AccesoService {
     }
 
     private final UsuarioRepository usuarios;
+    private final SesionCerradaRepository cerradas;
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final CodigoService codigos;
@@ -137,9 +141,24 @@ public class AccesoService {
         fallos.remove(documento);
     }
 
+    @Transactional
+    public void salir(String token) {
+        Claims datos;
+        try {
+            datos = tokens.leer(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            return;
+        }
+        if (datos.getId() == null || cerradas.existsById(datos.getId())) return;
+        cerradas.deleteByVenceBefore(Instant.now());
+        cerradas.save(new SesionCerrada(datos.getId(), datos.getExpiration().toInstant()));
+        usuarios.findByDocumento(datos.getSubject()).ifPresent(u -> auditor.anotar(u.pase(), "Cerró su sesión", ""));
+    }
+
     public Optional<String> pase(String token) {
         try {
             Claims datos = tokens.leer(token);
+            if (datos.getId() == null || cerradas.existsById(datos.getId())) return Optional.empty();
             return usuarios.findByDocumento(datos.getSubject()).filter(Usuario::isActivo)
                     .filter(u -> u.getClaveCambiada() == null || !datos.getIssuedAt().toInstant().isBefore(u.getClaveCambiada()))
                     .map(u -> firma.dePase(u.pase()));

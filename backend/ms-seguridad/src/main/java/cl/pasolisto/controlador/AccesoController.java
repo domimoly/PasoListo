@@ -34,6 +34,12 @@ public class AccesoController {
         return acceso.entrar(datos);
     }
 
+    @PostMapping("/acceso/salir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void salir(@Valid @RequestBody Acceso.Salida datos) {
+        acceso.salir(datos.token());
+    }
+
     @PostMapping("/acceso/registro")
     @ResponseStatus(HttpStatus.CREATED)
     Acceso.Sesion registrar(@Valid @RequestBody Acceso.Registro datos) {
