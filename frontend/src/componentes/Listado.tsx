@@ -18,7 +18,7 @@ type Props<T> = {
   id: (fila: T) => string | number;
   buscar: string;
   filtros?: { etiqueta: string; opciones: string[]; valor: (fila: T) => string }[];
-  accion?: (fila: T, cambiar: (nueva: T) => void) => ReactNode;
+  accion?: (fila: T, cambiar: (nueva: T) => void, quitar: () => void) => ReactNode;
   crear?: (agregar: (nueva: T) => void) => ReactNode;
 };
 
@@ -40,7 +40,7 @@ export default function Listado<T extends object>({ titulo, resumen, ruta, colum
 
   const cambiar = (nueva: T) => setDatos(datos.map((f) => (id(f) === id(nueva) ? nueva : f)));
   const visibles = filas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
-  const extra: Columna<T>[] = accion ? [{ titulo: 'Acción', texto: () => '', ver: (f) => accion(f, cambiar) }] : [];
+  const extra: Columna<T>[] = accion ? [{ titulo: 'Acción', texto: () => '', ver: (f) => accion(f, cambiar, () => setDatos(datos.filter((x) => id(x) !== id(f)))) }] : [];
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-6 py-8 lg:px-9">

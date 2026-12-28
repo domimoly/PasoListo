@@ -1,9 +1,11 @@
 package cl.pasolisto.servicio;
 
+import cl.pasolisto.clientes.Documentos;
 import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Olvido;
 import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
@@ -19,6 +21,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +31,7 @@ public class UsuarioService {
     private final PasswordEncoder encoder;
     private final Auditor auditor;
     private final Buzon buzon;
+    private final Documentos documentos;
 
     public List<Usuario> todos(int pagina) {
         return usuarios.funcionariosPrimero(Partes.de(pagina));
@@ -58,6 +62,25 @@ public class UsuarioService {
         buzon.enviar("ms-notificaciones", "/correos", Mensaje.para(documento, "Su cuenta está lista",
                 "Elija su contraseña en Olvidé mi contraseña, con su RUN y este correo.", "/recuperar"));
         return u;
+    }
+
+    @Transactional
+    public void eliminar(Pase admin, Long id) {
+        Usuario u = usuarios.findById(id).orElseThrow(() -> ErrorApi.noExiste("Esa cuenta no existe."));
+        olvidar(u);
+        auditor.anotar(admin, "Eliminó una cuenta de pasajero", "");
+    }
+
+    @Transactional
+    public void olvidar(Usuario u) {
+        if (u.getRol() != Rol.TURISTA) throw ErrorApi.invalido("Las cuentas de funcionarios no se eliminan. Puede desactivarla.");
+        if (documentos.enRevision(u.getDocumento()) > 0) {
+            throw ErrorApi.invalido("La cuenta tiene trámites en revisión. Se puede eliminar cuando los respondan.");
+        }
+        usuarios.delete(u);
+        Olvido olvido = new Olvido(u.getDocumento());
+        buzon.enviar("ms-documentos", "/olvidar", olvido);
+        buzon.enviar("ms-notificaciones", "/olvidar", olvido);
     }
 
     public Usuario activar(Pase admin, Long id, boolean activo) {

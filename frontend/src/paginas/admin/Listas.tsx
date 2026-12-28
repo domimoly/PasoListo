@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UserPlus } from 'lucide-react';
+import Aviso from '../../componentes/Aviso';
 import Estado, { Marca, nombreEstado } from '../../componentes/Estado';
 import Listado, { type Columna } from '../../componentes/Listado';
+import Ventana from '../../componentes/Ventana';
 import type { Alerta, Control, Registro, Tramite, Usuario } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -115,12 +117,37 @@ const USUARIOS: Columna<Usuario>[] = [
   { titulo: 'Cuenta', texto: (u) => (u.activo ? 'Activa' : 'Desactivada'), ver: (u) => <Marca tono={u.activo ? 'bien' : 'nada'}>{u.activo ? 'Activa' : 'Desactivada'}</Marca> },
 ];
 
-function Activar({ u, cambiar }: { u: Usuario; cambiar: (u: Usuario) => void }) {
+function Activar({ u, cambiar, quitar }: { u: Usuario; cambiar: (u: Usuario) => void; quitar: () => void }) {
   const { sesion } = useSesion();
   const [error, setError] = useState('');
   const enviar = () => pedir<Usuario>(`/admin/usuarios/${u.id}/activo`, 'POST', { activo: !u.activo }).then(cambiar, (e: Error) => setError(e.message));
   if (u.documento === sesion?.documento) return <span className="text-gris">Su cuenta</span>;
-  return error ? <span className="text-mal">{error}</span> : <button type="button" className="enlace" onClick={enviar}>{u.activo ? 'Desactivar' : 'Activar'}</button>;
+  return (
+    <span className="flex flex-wrap gap-x-4 gap-y-1 ficha:justify-end">
+      <button type="button" className="enlace" onClick={enviar}>{u.activo ? 'Desactivar' : 'Activar'}</button>
+      {u.rol === 'TURISTA' && <Eliminar u={u} quitar={quitar} />}
+      {error && <span className="basis-full text-mal">{error}</span>}
+    </span>
+  );
+}
+
+function Eliminar({ u, quitar }: { u: Usuario; quitar: () => void }) {
+  const caja = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState('');
+  const confirmar = () => pedir(`/admin/usuarios/${u.id}/eliminar`, 'POST').then(quitar, (e: Error) => setError(e.message));
+  return (
+    <>
+      <button type="button" className="enlace" aria-label={`Eliminar la cuenta de ${u.nombre}`} onClick={() => caja.current?.showModal()}>Eliminar</button>
+      <Ventana caja={caja} titulo="¿Eliminar esta cuenta?" alCerrar={() => setError('')}>
+        <p className="mt-3 leading-relaxed">Es la cuenta de {u.nombre}, documento {documento(u.documento)}. Se borran sus datos y no se puede deshacer.</p>
+        {error && <div className="mt-4"><Aviso>{error}</Aviso></div>}
+        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+          <button type="button" className="boton-borde" onClick={() => caja.current?.close()}>Cancelar</button>
+          <button type="button" className="boton justify-center" onClick={confirmar}>Sí, eliminar</button>
+        </div>
+      </Ventana>
+    </>
+  );
 }
 
 function Crear({ agregar }: { agregar: (u: Usuario) => void }) {
@@ -139,7 +166,7 @@ export function Usuarios() {
       titulo="Usuarios" ruta="/admin/usuarios" columnas={USUARIOS} id={(u) => u.id} buscar="Nombre, documento o correo"
       resumen={(f) => `${contar(f.length, 'cuenta', 'cuentas')}, ${f.filter((u) => u.rol === 'TURISTA').length} de pasajeros`}
       filtros={[{ etiqueta: 'Rol', opciones: Object.values(ROLES), valor: (u) => ROLES[u.rol] }]}
-      accion={(u, cambiar) => <Activar u={u} cambiar={cambiar} />}
+      accion={(u, cambiar, quitar) => <Activar u={u} cambiar={cambiar} quitar={quitar} />}
       crear={(agregar) => <Crear agregar={agregar} />}
     />
   );

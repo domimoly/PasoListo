@@ -39,6 +39,12 @@ public class UsuariosController {
         return usuarios.crear(admin, datos);
     }
 
+    @PostMapping("/{id}/eliminar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void eliminar(@AuthenticationPrincipal Pase admin, @PathVariable Long id) {
+        usuarios.eliminar(admin, id);
+    }
+
     @PostMapping("/{id}/activo")
     Usuario activar(@AuthenticationPrincipal Pase admin, @PathVariable Long id, @RequestBody Activar datos) {
         return usuarios.activar(admin, id, datos.activo());

@@ -72,6 +72,20 @@ describe('Cuentas de la demostración', () => {
     expect(entrar(datos.documento, 'primera123', true)).toMatchObject({ rol: 'SAG', supervisor: true });
   });
 
+  test('al eliminar la cuenta no quedan sus datos', () => {
+    expect(() => enviar(CAMILA, '/cuenta/eliminar', { clave: 'transito2026' })).toThrow('en revisión');
+    const datos = { documento: 'PRUEBA01', nombre: 'Persona Temporal', correo: 't@ejemplo.cl', nacionalidad: 'Otro', nacimiento: '1995-01-01', clave: 'primera123' };
+    const { codigoDemo } = enviar<any>('', '/acceso/registro', datos);
+    const { token } = enviar<any>('', '/acceso/registro', { ...datos, codigo: codigoDemo });
+    const { folio } = enviar<Tramite>(token, '/pasajero/tramites', miel());
+    enviar(SAG, `/sag/declaraciones/${folio}`, { aprobar: true });
+    expect(() => enviar(token, '/cuenta/eliminar', { clave: 'otra' })).toThrow('Revise los datos marcados.');
+    enviar(token, '/cuenta/eliminar', { clave: 'primera123' });
+    expect(() => ver(token, '/cuenta')).toThrow('Su sesión terminó');
+    expect(ver<Tramite>(SAG, `/sag/declaraciones/${folio}`)).toMatchObject({ pasajero: 'Cuenta eliminada', documento: 'ELIMINADO', producto: 'Miel' });
+    expect(JSON.stringify([ver(SAG, '/sag/alertas'), ver(SAG, '/cuenta/mensajes'), ver(ADMIN, '/admin/declaraciones')])).not.toContain('Persona Temporal');
+  });
+
   test('sin una cuenta activa la sesión termina', () => {
     const camila = ver<any[]>(ADMIN, '/admin/usuarios').find((u) => u.documento === CAMILA);
     enviar(ADMIN, `/admin/usuarios/${camila.id}/activo`, { activo: false });

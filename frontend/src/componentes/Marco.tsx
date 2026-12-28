@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import Accesibilidad from './Accesibilidad';
 import Barra, { type Enlace, type Grupo } from './Barra';
 
@@ -12,7 +12,7 @@ export default function Marco({ enlaces, perfil, cuenta, panel = false, contexto
       <main className={panel ? 'flex flex-1 flex-col' : `flex flex-1 flex-col py-8 md:py-12 ${ancho}`}>
         <Outlet context={contexto} />
       </main>
-      <footer className={`py-5 text-sm lg:min-h-24 text-gris ${ancho}`}>Proyecto académico con datos ficticios</footer>
+      <footer className={`py-5 text-sm lg:min-h-24 text-gris ${ancho}`}>Proyecto académico con datos ficticios. <Link to="/privacidad" className="enlace">Privacidad</Link></footer>
       <Accesibilidad flotante />
     </div>
   );

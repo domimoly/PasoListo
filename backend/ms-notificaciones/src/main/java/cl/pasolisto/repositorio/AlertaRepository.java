@@ -2,6 +2,7 @@ package cl.pasolisto.repositorio;
 
 import cl.pasolisto.modelo.Alerta;
 import cl.pasolisto.modelo.EstadoAlerta;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,8 @@ public interface AlertaRepository extends JpaRepository<Alerta, Long> {
     long countByEstado(EstadoAlerta estado);
 
     List<Alerta> findByFolioAndEstadoNot(String folio, EstadoAlerta estado);
+
+    List<Alerta> findByFolioIn(Collection<String> folios);
 
     boolean existsByFolio(String folio);
 

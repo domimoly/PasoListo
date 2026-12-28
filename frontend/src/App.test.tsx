@@ -495,6 +495,18 @@ describe('Permisos y accesibilidad', () => {
     expect(envios()[0]).toMatchObject(['/cuenta', 'PUT', { correo: 'otro@ejemplo.cl', clave: 'transito2026' }]);
   });
 
+  test('eliminar la cuenta pide la contraseña y cierra la sesión', async () => {
+    responder({ '/cuenta': { nombre: 'Camila Soto Rojas', documento: '44444444-4', correo: 'camila@ejemplo.cl', nacionalidad: 'Chile', rol: 'TURISTA', accesoAnterior: null, creado: '2026-12-01T10:00:00' } });
+    abrir('/perfil', 'TURISTA');
+    await u.click(await screen.findByRole('button', { name: 'Eliminar mi cuenta' }));
+    await boton('Eliminar');
+    expect(envios()).toHaveLength(0);
+    await llenar({ 'Su contraseña': 'transito2026' });
+    await boton('Eliminar');
+    expect(await screen.findByText('Su cuenta fue eliminada.')).toBeTruthy();
+    expect(envios()[0]).toMatchObject(['/cuenta/eliminar', 'POST', { clave: 'transito2026' }]);
+  });
+
   test('Mis trámites muestra los datos de la cuenta', async () => {
     responder({ '/pasajero/tramites': [{ folio: 'VH-482910', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'KJWP32', paso: 'Chacalluta', cruce: 'Salida del país', fecha: '2099-01-05', creado: '2026-12-01T10:00:00' }] });
     abrir('/tramites', 'TURISTA');

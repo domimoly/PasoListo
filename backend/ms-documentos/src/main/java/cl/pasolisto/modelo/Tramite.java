@@ -1,6 +1,7 @@
 package cl.pasolisto.modelo;
 
 import cl.pasolisto.comun.CampoCifrado;
+import cl.pasolisto.comun.Olvido;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -88,4 +89,18 @@ public class Tramite {
     @JsonIgnore
     @Version
     private Long version;
+
+    // Queda lo que necesitan los reportes, sin nada que identifique a la persona
+    public void olvidarPersonas() {
+        documento = "ELIMINADO";
+        pasajero = Olvido.NOMBRE;
+        patente = null;
+        numeroCertificado = null;
+        descripcion = null;
+        menor = null;
+        documentoMenor = null;
+        nacimientoMenor = null;
+        folioNotarial = null;
+        notaria = null;
+    }
 }

@@ -6,6 +6,7 @@ import cl.pasolisto.modelo.EstadoTramite;
 import cl.pasolisto.modelo.TipoTramite;
 import cl.pasolisto.modelo.Tramite;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +51,10 @@ public class AvisoService {
             buzon.enviar("ms-identidad", "/controles", new Autorizado(t.getFolio(), t.getDocumentoMenor(), t.getMenor(), t.getCruce(), t.getPasajero(),
                     t.getPaso(), t.getRevisadoPor(), t.getRevisado()));
         }
+    }
+
+    public void olvidados(List<String> folios) {
+        if (!folios.isEmpty()) buzon.enviar(AVISOS, "/declaraciones/olvidar", folios);
     }
 
     private void correo(String destino, String asunto, String texto, String enlace) {

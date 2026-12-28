@@ -17,6 +17,7 @@ import cl.pasolisto.repositorio.SesionCerradaRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -45,6 +46,7 @@ public class AccesoService {
     private final CodigoService codigos;
     private final Auditor auditor;
     private final Buzon buzon;
+    private final UsuarioService cuentas;
     private final Firma firma;
     private final Bloqueo bloqueo;
 
@@ -201,6 +203,17 @@ public class AccesoService {
         usuario.setNacionalidad(datos.nacionalidad());
         auditor.anotar(usuario.pase(), "Editó su perfil", "");
         return usuarios.save(usuario);
+    }
+
+    @Transactional
+    public void eliminar(Usuario usuario, String clave) {
+        exigirClave(usuario, "clave", clave);
+        auditor.anotar(usuario.pase(), "Eliminó su cuenta", "");
+        cuentas.olvidar(usuario);
+        if (!demo) {
+            buzon.enviar("ms-notificaciones", "/cartas", new Carta(usuario.getCorreo(), "Eliminamos su cuenta de PasoListo",
+                    "Borramos su cuenta, sus borradores y sus mensajes. Si no fue usted, avise al administrador.", Instant.now().plus(Duration.ofDays(1))));
+        }
     }
 
     private void exigirClave(Usuario usuario, String campo, String clave) {
