@@ -102,7 +102,11 @@ export function cambiarClave(cuenta: Cuenta, d: { actual: string; clave: string 
   return sesion(cuenta);
 }
 
-export function editar(cuenta: Cuenta, d: Pick<Cuenta, 'nombre' | 'correo' | 'nacionalidad'>) {
+export function editar(cuenta: Cuenta, d: Pick<Cuenta, 'nombre' | 'correo' | 'nacionalidad' | 'clave'>) {
+  if (d.correo.trim().toLowerCase() !== cuenta.correo.toLowerCase()) {
+    if (cuenta.clave !== d.clave) throw campos({ clave: 'La contraseña actual no es correcta.' });
+    enviarCorreo(cuenta.documento, 'Cambió su correo', `Desde ahora le escribiremos a ${d.correo.trim()}. Si no fue usted, cambie su contraseña.`);
+  }
   Object.assign(cuenta, { nombre: d.nombre.trim(), correo: d.correo.trim(), nacionalidad: d.nacionalidad });
   anotar(cuenta, 'Editó su perfil');
   return publica(cuenta);

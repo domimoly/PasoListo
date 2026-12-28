@@ -10,13 +10,17 @@ import java.time.LocalDate;
 
 public final class Acceso {
 
+    private static final String LARGO_DOCUMENTO = "El documento tiene máximo 20 letras o números.";
+    private static final String LARGO_CODIGO = "El código tiene 6 dígitos.";
+    private static final String LARGO_CORREO = "Use máximo 100 letras.";
+
     private Acceso() {
     }
 
     public record Entrada(
-            @NotBlank(message = "Escriba su RUN o pasaporte.") String documento,
-            @NotBlank(message = "Escriba su contraseña.") String clave,
-            String codigo,
+            @NotBlank(message = "Escriba su RUN o pasaporte.") @Size(max = 20, message = LARGO_DOCUMENTO) String documento,
+            @NotBlank(message = "Escriba su contraseña.") @Size(max = 100, message = "La contraseña no es correcta.") String clave,
+            @Size(max = 10, message = LARGO_CODIGO) String codigo,
             boolean funcionario) {
     }
 
@@ -28,22 +32,22 @@ public final class Acceso {
     }
 
     public record Registro(
-            @NotBlank(message = "Escriba su RUN o pasaporte.") String documento,
+            @NotBlank(message = "Escriba su RUN o pasaporte.") @Size(max = 20, message = LARGO_DOCUMENTO) String documento,
             @NotBlank(message = "Escriba su nombre completo.") @Size(min = 5, max = 100, message = "El nombre debe tener al menos 5 letras.") String nombre,
-            @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") String correo,
+            @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") @Size(max = 100, message = LARGO_CORREO) String correo,
             @NotBlank(message = "Elija su nacionalidad.") String nacionalidad,
             @NotNull(message = "Elija su fecha de nacimiento.") @Past(message = "La fecha de nacimiento no puede ser futura.") LocalDate nacimiento,
             @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave) {
     }
 
     public record Recuperar(
-            @NotBlank(message = "Escriba su RUN o pasaporte.") String documento,
-            @NotBlank(message = "Escriba su correo.") String correo) {
+            @NotBlank(message = "Escriba su RUN o pasaporte.") @Size(max = 20, message = LARGO_DOCUMENTO) String documento,
+            @NotBlank(message = "Escriba su correo.") @Size(max = 100, message = LARGO_CORREO) String correo) {
     }
 
     public record Restablecer(
-            @NotBlank String documento,
-            @NotBlank(message = "Escriba el código.") String codigo,
+            @NotBlank @Size(max = 20, message = LARGO_DOCUMENTO) String documento,
+            @NotBlank(message = "Escriba el código.") @Size(max = 10, message = LARGO_CODIGO) String codigo,
             @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave) {
     }
 
@@ -51,7 +55,7 @@ public final class Acceso {
     }
 
     public record CambioClave(
-            @NotBlank(message = "Escriba su contraseña actual.") String actual,
+            @NotBlank(message = "Escriba su contraseña actual.") @Size(max = 100, message = "La contraseña actual no es correcta.") String actual,
             @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave) {
     }
 
@@ -60,7 +64,8 @@ public final class Acceso {
 
     public record Perfil(
             @NotBlank(message = "Escriba su nombre completo.") @Size(min = 5, max = 100, message = "El nombre debe tener al menos 5 letras.") String nombre,
-            @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") String correo,
-            @NotBlank(message = "Elija su nacionalidad.") String nacionalidad) {
+            @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") @Size(max = 100, message = LARGO_CORREO) String correo,
+            @NotBlank(message = "Elija su nacionalidad.") String nacionalidad,
+            @Size(max = 100, message = "La contraseña no es correcta.") String clave) {
     }
 }

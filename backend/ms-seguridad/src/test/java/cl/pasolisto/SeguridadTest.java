@@ -152,6 +152,41 @@ class SeguridadTest {
     }
 
     @Test
+    void cambiarElCorreoPideLaContrasenaYAvisaAlAnterior() throws Exception {
+        registrar("PRUEBA05", "1990-01-01").andExpect(status().isCreated());
+        Pase cuenta = new Pase("PRUEBA05", "Cuenta Temporal", Rol.TURISTA, null, false, null);
+        String perfil = "{\"nombre\":\"Cuenta Temporal\",\"correo\":\"%s\",\"nacionalidad\":\"Otro\",\"clave\":\"%s\"}";
+        como(cuenta, put("/api/cuenta"), perfil.formatted("T@ejemplo.cl", "")).andExpect(status().isOk());
+        como(cuenta, put("/api/cuenta"), perfil.formatted("otro@ejemplo.cl", "")).andExpect(jsonPath("$.campos.clave").exists());
+        como(cuenta, put("/api/cuenta"), perfil.formatted("otro@ejemplo.cl", "mala")).andExpect(jsonPath("$.campos.clave").exists());
+        como(cuenta, put("/api/cuenta"), perfil.formatted("otro@ejemplo.cl", "clave12345")).andExpect(jsonPath("$.correo", is("otro@ejemplo.cl")));
+        verify(buzon).enviar(eq("ms-notificaciones"), eq("/correos"), argThat(m -> "T@ejemplo.cl".equals(((Mensaje) m).correo())));
+    }
+
+    @Test
+    void unaSesionAbiertaNoSirveParaAdivinarLaContrasena() throws Exception {
+        registrar("PRUEBA06", "1990-01-01").andExpect(status().isCreated());
+        Pase cuenta = new Pase("PRUEBA06", "Cuenta Temporal", Rol.TURISTA, null, false, null);
+        String cambio = "{\"actual\":\"%s\",\"clave\":\"nueva12345\"}";
+        for (int i = 0; i < 5; i++) como(cuenta, put("/api/cuenta/clave"), cambio.formatted("mala")).andExpect(status().isBadRequest());
+        como(cuenta, put("/api/cuenta/clave"), cambio.formatted("clave12345")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void losFuncionariosNoEditanSusDatos() throws Exception {
+        como(PDI, put("/api/cuenta"), "{\"nombre\":\"Otro Nombre\",\"correo\":\"x@ejemplo.cl\",\"nacionalidad\":\"Chile\"}").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laNacionalidadSaleDeLaLista() throws Exception {
+        String perfil = "{\"nombre\":\"Camila Soto Rojas\",\"correo\":\"camila@ejemplo.cl\",\"nacionalidad\":\"%s\"}";
+        for (String mala : List.of("Marte", "x".repeat(300))) {
+            como(PASAJERA, put("/api/cuenta"), perfil.formatted(mala)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.nacionalidad").exists());
+        }
+        como(PASAJERA, put("/api/cuenta"), perfil.formatted("Chile")).andExpect(status().isOk());
+    }
+
+    @Test
     void cambiaLaSesionPorUnPaseInterno() throws Exception {
         String sesion = leer(entrar("11111111-1", "transito2026", true, "").andExpect(status().isOk()), "$.token");
         String interno = pase(sesion).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -180,6 +215,15 @@ class SeguridadTest {
         pase(segunda).andExpect(status().isOk());
         como(null, post("/api/acceso/salir"), "{\"token\":\"cualquier.cosa.falsa\"}").andExpect(status().isNoContent());
         verify(buzon).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).accion().equals("Cerró su sesión")));
+    }
+
+    @Test
+    void rechazaDocumentosYClavesGigantes() throws Exception {
+        String gigante = "9".repeat(5000);
+        entrar(gigante, "transito2026", false, "").andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.documento").exists());
+        entrar("44444444-4", gigante, false, "").andExpect(jsonPath("$.campos.clave").exists());
+        como(null, post("/api/acceso/recuperar"), "{\"documento\":\"%s\",\"correo\":\"%s\"}".formatted(gigante, gigante))
+                .andExpect(jsonPath("$.campos.documento").exists()).andExpect(jsonPath("$.campos.correo").exists());
     }
 
     @Test

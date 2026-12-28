@@ -54,6 +54,13 @@ describe('Cuentas de la demostración', () => {
     expect(() => enviar('', '/acceso/registro', datos)).toThrow('Revise los datos marcados.');
   });
 
+  test('cambiar el correo pide la contraseña y avisa', () => {
+    const datos = { nombre: 'Camila Soto Rojas', correo: 'otro@ejemplo.cl', nacionalidad: 'Chile', clave: '' };
+    expect(() => enviar(CAMILA, '/cuenta', datos, 'PUT')).toThrow('Revise los datos marcados.');
+    expect(enviar<any>(CAMILA, '/cuenta', { ...datos, clave: 'transito2026' }, 'PUT').correo).toBe('otro@ejemplo.cl');
+    expect(ver<Correo[]>(CAMILA, '/cuenta/mensajes')[0]).toMatchObject({ asunto: 'Cambió su correo', para: 'camila@ejemplo.cl' });
+  });
+
   test('el administrador crea un funcionario y él elige su contraseña', () => {
     const datos = { documento: '12.312.312-3', nombre: 'Rosa Peña Díaz', correo: 'rosa@ejemplo.cl', rol: 'SAG', supervisor: true, paso: null };
     expect(enviar(ADMIN, '/admin/usuarios', datos)).not.toHaveProperty('clave');

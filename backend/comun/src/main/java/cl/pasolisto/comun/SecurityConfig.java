@@ -5,6 +5,7 @@ import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -26,6 +27,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/acceso/**", "/api/consulta", "/interno/pase").permitAll()
                         .requestMatchers("/interno/**").hasRole("SERVICIO")
                         .requestMatchers("/api/pasajero/**").hasRole("TURISTA")
+                        .requestMatchers(HttpMethod.PUT, "/api/cuenta").hasRole("TURISTA")
                         .requestMatchers("/api/control/**").hasRole("PDI")
                         .requestMatchers("/api/sag/**").hasRole("SAG")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

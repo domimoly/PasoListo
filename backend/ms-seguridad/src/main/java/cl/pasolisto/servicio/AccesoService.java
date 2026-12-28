@@ -5,6 +5,7 @@ import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
@@ -15,14 +16,12 @@ import cl.pasolisto.repositorio.SesionCerradaRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -37,12 +36,6 @@ public class AccesoService {
     private static final List<String[]> PRUEBAS = List.of(
             new String[]{"Pasajera", "44.444.444-4"}, new String[]{"Funcionaria PDI", "11.111.111-1"},
             new String[]{"Inspector SAG", "22.222.222-2"}, new String[]{"Administradora", "33.333.333-3"});
-    private static final int MAX_FALLOS = 5;
-    private static final Duration BLOQUEO = Duration.ofMinutes(5);
-
-    private record Fallos(int cantidad, Instant ultimo) {
-    }
-
     private final UsuarioRepository usuarios;
     private final SesionCerradaRepository cerradas;
     private final PasswordEncoder encoder;
@@ -51,7 +44,7 @@ public class AccesoService {
     private final Auditor auditor;
     private final Buzon buzon;
     private final Firma firma;
-    private final Map<String, Fallos> fallos = new ConcurrentHashMap<>();
+    private final Bloqueo bloqueo;
 
     @Value("${app.demo.activa}")
     private boolean demo;
@@ -66,7 +59,7 @@ public class AccesoService {
 
     public Acceso.Sesion entrar(Acceso.Entrada datos) {
         String documento = Validador.normalizar(datos.documento());
-        revisarBloqueo(documento);
+        if (bloqueo.activo(documento)) throw demasiados(5);
         Usuario usuario = usuarios.findByDocumento(documento)
                 .filter(u -> encoder.matches(datos.clave(), u.getClave()))
                 .orElseThrow(() -> fallo(documento));
@@ -88,7 +81,7 @@ public class AccesoService {
                 throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
             }
         }
-        fallos.remove(documento);
+        bloqueo.olvidar(documento);
         usuario.setAccesoAnterior(usuario.getUltimoAcceso());
         usuario.setUltimoAcceso(LocalDateTime.now());
         usuarios.save(usuario);
@@ -101,6 +94,7 @@ public class AccesoService {
             throw ErrorApi.campos(Map.of("documento", "El documento no es válido. Ejemplo: 12.345.678-5"));
         }
         exigirNombre(datos.nombre());
+        exigirPais(datos.nacionalidad());
         if (Validador.edad(datos.nacimiento()) < 18) {
             throw ErrorApi.campos(Map.of("nacimiento", "Debe ser mayor de 18 años para crear una cuenta."));
         }
@@ -138,7 +132,7 @@ public class AccesoService {
         }
         Usuario u = usuarios.findByDocumento(documento).orElseThrow(() -> ErrorApi.noExiste("La cuenta no existe."));
         guardarClave(u, datos.clave());
-        fallos.remove(documento);
+        bloqueo.olvidar(documento);
     }
 
     @Transactional
@@ -172,20 +166,36 @@ public class AccesoService {
     }
 
     public Acceso.Sesion cambiarClave(Usuario usuario, Acceso.CambioClave datos) {
-        if (!encoder.matches(datos.actual(), usuario.getClave())) {
-            throw ErrorApi.campos(Map.of("actual", "La contraseña actual no es correcta."));
-        }
+        exigirClave(usuario, "actual", datos.actual());
         guardarClave(usuario, datos.clave());
         return sesion(usuario);
     }
 
+    @Transactional
     public Usuario editar(Usuario usuario, Acceso.Perfil datos) {
         exigirNombre(datos.nombre());
+        exigirPais(datos.nacionalidad());
+        String correo = datos.correo().trim();
+        String anterior = usuario.getCorreo();
+        if (!correo.equalsIgnoreCase(anterior)) {
+            exigirClave(usuario, "clave", datos.clave());
+            buzon.enviar("ms-notificaciones", "/correos", Mensaje.al(anterior, usuario.getDocumento(), "Cambió su correo",
+                    "Desde ahora le escribiremos a " + correo + ". Si no fue usted, cambie su contraseña."));
+        }
         usuario.setNombre(datos.nombre().trim());
-        usuario.setCorreo(datos.correo().trim());
+        usuario.setCorreo(correo);
         usuario.setNacionalidad(datos.nacionalidad());
         auditor.anotar(usuario.pase(), "Editó su perfil", "");
         return usuarios.save(usuario);
+    }
+
+    private void exigirClave(Usuario usuario, String campo, String clave) {
+        if (bloqueo.activo(usuario.getDocumento())) throw demasiados(5);
+        if (Validador.vacio(clave)) throw ErrorApi.campos(Map.of(campo, "Escriba su contraseña actual."));
+        if (!encoder.matches(clave, usuario.getClave())) {
+            bloqueo.anotar(usuario.getDocumento());
+            throw ErrorApi.campos(Map.of(campo, "La contraseña actual no es correcta."));
+        }
     }
 
     private void guardarClave(Usuario u, String clave) {
@@ -208,14 +218,8 @@ public class AccesoService {
         if (!Validador.nombre(nombre)) throw ErrorApi.campos(Map.of("nombre", "Escriba su nombre completo, sin números."));
     }
 
-    private void revisarBloqueo(String documento) {
-        Fallos f = fallos.get(documento);
-        if (f == null || f.cantidad() < MAX_FALLOS) return;
-        if (Instant.now().isAfter(f.ultimo().plus(BLOQUEO))) {
-            fallos.remove(documento);
-            return;
-        }
-        throw demasiados(5);
+    private static void exigirPais(String nacionalidad) {
+        if (Opciones.falta(Opciones.PAISES, nacionalidad)) throw ErrorApi.campos(Map.of("nacionalidad", "Elija su nacionalidad."));
     }
 
     private static ErrorApi demasiados(int minutos) {
@@ -224,7 +228,7 @@ public class AccesoService {
 
     private ErrorApi fallo(String documento) {
         auditor.avisar(usuarios.findByDocumento(documento).map(Usuario::pase).orElse(null), "Falló al entrar", "Contraseña o documento incorrectos");
-        fallos.merge(documento, new Fallos(1, Instant.now()), (a, b) -> new Fallos(a.cantidad() + 1, b.ultimo()));
+        bloqueo.anotar(documento);
         return new ErrorApi(HttpStatus.UNAUTHORIZED, "El documento o la contraseña no son correctos.", Map.of());
     }
 }

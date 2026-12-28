@@ -2,6 +2,7 @@ package cl.pasolisto.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -26,8 +27,8 @@ public final class Controles {
 
     public record Notarial(
             @NotBlank(message = "Escriba el folio.") String folio,
-            @NotBlank(message = "Escriba el nombre del menor.") String menor,
-            @NotBlank(message = "Escriba la notaría.") String notaria,
+            @NotBlank(message = "Escriba el nombre del menor.") @Size(max = 100, message = "Use máximo 100 letras.") String menor,
+            @NotBlank(message = "Escriba la notaría.") @Size(max = 100, message = "Use máximo 100 letras.") String notaria,
             @NotNull(message = "Elija la fecha de firma.") LocalDate fecha) {
     }
 

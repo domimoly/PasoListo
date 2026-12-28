@@ -39,7 +39,7 @@ public class PaseFiltro extends OncePerRequestFilter {
         respuesta.setHeader("Content-Security-Policy", PAGINA);
         respuesta.setHeader("X-Content-Type-Options", "nosniff");
         respuesta.setHeader("Referrer-Policy", "same-origin");
-        if (!pedido.getRequestURI().startsWith("/api/")) {
+        if (!Camino.esApi(pedido)) {
             sigue.doFilter(pedido, respuesta);
             return;
         }

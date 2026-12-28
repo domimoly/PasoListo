@@ -66,6 +66,7 @@ class VehiculosTest {
     void elAdministradorInspeccionaYElFuncionarioDecide() throws Exception {
         String nuevo = "{\"patente\":\"vxck-50\",\"conductor\":\"Luis Ortega\",\"transportista\":\"Prueba\",\"paso\":\"Chacalluta\",\"sentido\":\"INGRESO\",\"carga\":\"Papel\",\"toneladas\":20.5}";
         String id = leer(como(ADMIN, post("/api/admin/transitos"), nuevo).andExpect(status().isCreated()), "$.transito.id");
+        como(ADMIN, post("/api/admin/transitos"), nuevo.replace("Chacalluta", "Otro paso")).andExpect(jsonPath("$.campos.paso").exists());
         como(ADMIN, get("/api/admin/transitos?texto=VXCK50&paso=Chacalluta&estado=EN_TRANSITO"), null).andExpect(jsonPath("$.filas", hasSize(1)));
         como(ADMIN, post("/api/admin/transitos/" + id + "/inspeccion"), null).andExpect(jsonPath("$.transito.estado", is("INSPECCION")));
         como(ADMIN, post("/api/control/transitos/" + id), "{\"estado\":\"APROBADO\"}").andExpect(status().isForbidden());

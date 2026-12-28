@@ -4,6 +4,7 @@ import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Cruce;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Transitos;
@@ -52,6 +53,7 @@ public class TransitoService {
     public Transitos.Detalle registrar(Pase admin, Transitos.Nuevo datos) {
         String patente = Validador.limpiarPatente(datos.patente());
         if (!Validador.patente(null, patente)) throw ErrorApi.campos(Map.of("patente", "La patente tiene entre 5 y 8 letras o números."));
+        if (Opciones.falta(Opciones.PASOS, datos.paso())) throw ErrorApi.campos(Map.of("paso", "Elija el paso."));
         LocalDateTime ahora = LocalDateTime.now();
         Transito t = new Transito();
         t.setPatente(patente);
