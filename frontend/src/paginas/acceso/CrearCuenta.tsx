@@ -1,20 +1,22 @@
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
-import type { Sesion } from '../../tipos';
+import type { PideCodigo } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
 import { PAISES } from '../../util/textos';
 import { useFormulario } from '../../util/useFormulario';
 import { documentoValido, edad, nombreValido } from '../../util/validaciones';
+import Confirmar from './Confirmar';
 import Portada from './Portada';
 
 export default function CrearCuenta() {
   const { entrar } = useSesion();
   const ir = useNavigate();
-  const f = useFormulario({ documento: '', nombre: '', correo: '', nacionalidad: '', nacimiento: '', clave: '', repetida: '' });
+  const f = useFormulario({ documento: '', nombre: '', correo: '', nacionalidad: '', nacimiento: '', clave: '', repetida: '', codigo: '' });
+  const [enviado, setEnviado] = useState<PideCodigo | null>(null);
 
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -27,11 +29,23 @@ export default function CrearCuenta() {
       correo: /^\S+@\S+\.\S+$/.test(d.correo) ? '' : 'El correo no es válido. Ejemplo: nombre@correo.cl',
       clave: d.clave.length >= 8 ? '' : 'La contraseña debe tener al menos 8 caracteres.',
       repetida: d.clave === d.repetida ? '' : 'Las contraseñas no son iguales.',
+      codigo: enviado && !d.codigo ? 'Escriba el código de 6 dígitos.' : '',
     }, async () => {
-      entrar(await pedir<Sesion>('/acceso/registro', 'POST', d));
+      const r = await pedir<PideCodigo>('/acceso/registro', 'POST', d);
+      if (r.pideCodigo) return setEnviado(r);
+      entrar(r);
       ir('/tramites');
     });
   };
+
+  if (enviado) {
+    return (
+      <Confirmar
+        titulo="Confirme su correo" boton="Crear cuenta" codigoDemo={enviado.codigoDemo} campo={f.campo('codigo')} aviso={f.aviso} enviando={f.enviando} enviar={enviar}
+        volver={() => { setEnviado(null); f.cambiar('codigo', ''); }} texto={`Enviamos un código a ${f.datos.correo.trim()}. Vence en 5 minutos.`}
+      />
+    );
+  }
 
   return (
     <Portada volver>

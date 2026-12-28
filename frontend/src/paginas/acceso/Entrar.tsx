@@ -3,15 +3,14 @@ import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
-import type { Sesion } from '../../tipos';
+import type { PideCodigo } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
 import { useDatos } from '../../util/useDatos';
 import { useFormulario } from '../../util/useFormulario';
 import { documentoValido } from '../../util/validaciones';
+import Confirmar from './Confirmar';
 import Portada from './Portada';
-
-type Respuesta = Sesion & { pideCodigo: boolean; codigoDemo: string | null };
 
 type Prueba = { nombre: string; documento: string; clave: string; funcionario: boolean };
 
@@ -30,7 +29,7 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
       clave: f.datos.clave ? '' : 'Escriba su contraseña.',
       codigo: pideCodigo && !f.datos.codigo ? 'Escriba el código de 6 dígitos.' : '',
     }, async () => {
-      const r = await pedir<Respuesta>('/acceso/entrar', 'POST', { ...f.datos, funcionario });
+      const r = await pedir<PideCodigo>('/acceso/entrar', 'POST', { ...f.datos, funcionario });
       if (!r.pideCodigo) return entrar(r);
       setPideCodigo(true);
       setCodigoDemo(r.codigoDemo);
@@ -45,17 +44,10 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
 
   if (pideCodigo) {
     return (
-      <Portada>
-        <form onSubmit={enviar} noValidate className="flex flex-col gap-6">
-          <h1 className="titulo">Confirme que es usted</h1>
-          <p className="text-lg text-gris">Las cuentas de administrador piden un código además de la contraseña. Lo enviamos a su correo.</p>
-          {codigoDemo && <Aviso tono="azul">Correo de prueba: su código es <strong>{codigoDemo}</strong></Aviso>}
-          <Campo etiqueta="Código de 6 dígitos" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...f.campo('codigo')} />
-          {f.aviso && <Aviso>{f.aviso}</Aviso>}
-          <button type="submit" className="boton min-h-14" disabled={f.enviando}>Entrar <ArrowRight aria-hidden className="size-5" /></button>
-          <button type="button" className="enlace self-start py-2" onClick={() => cambiarPestana(true)}>Volver</button>
-        </form>
-      </Portada>
+      <Confirmar
+        titulo="Confirme que es usted" boton="Entrar" codigoDemo={codigoDemo} campo={f.campo('codigo')} aviso={f.aviso} enviando={f.enviando} enviar={enviar} volver={() => cambiarPestana(true)}
+        texto="Las cuentas de administrador piden un código además de la contraseña. Lo enviamos a su correo."
+      />
     );
   }
 

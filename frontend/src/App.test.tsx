@@ -87,6 +87,24 @@ describe('Entrar', () => {
     expect(await screen.findByLabelText('Código de 6 dígitos')).toBeTruthy();
   });
 
+  test('una cuenta nueva se crea después de confirmar el correo', async () => {
+    abrir('/crear-cuenta');
+    servidor.mockReturnValueOnce([200, { pideCodigo: true, codigoDemo: '123456' }]);
+    await llenar({
+      'Nombre completo': 'Persona Nueva', 'RUN o pasaporte': '12.345.678-5', Nacionalidad: 'Chile', 'Fecha de nacimiento': '1995-01-01',
+      Correo: 'nueva@ejemplo.cl', 'Contraseña': 'primera123', 'Repita la contraseña': 'primera123',
+    });
+    await boton('Crear cuenta');
+    expect(await screen.findByText(/Enviamos un código a nueva@ejemplo.cl/)).toBeTruthy();
+    await boton('Crear cuenta');
+    expect(envios()).toHaveLength(1);
+    responder({ '/acceso/registro': { token: 'x', nombre: 'Persona Nueva', documento: '12345678-5', rol: 'TURISTA' } });
+    await llenar({ 'Código de 6 dígitos': '123456' });
+    await boton('Crear cuenta');
+    expect(await screen.findByText('Mis trámites', { selector: 'h1' })).toBeTruthy();
+    expect(envios()[1][2]).toMatchObject({ codigo: '123456', correo: 'nueva@ejemplo.cl' });
+  });
+
   test('sin conexión explica qué hacer', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
     abrir('/');

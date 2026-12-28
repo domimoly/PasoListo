@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -76,7 +77,7 @@ public class AccesoService {
             if (Validador.vacio(datos.codigo())) {
                 String codigo = codigos.crear("entrar", documento).orElseThrow(() -> demasiados(15));
                 mandarCodigo(usuario.getCorreo(), codigo);
-                return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
+                return pideCodigo(codigo);
             }
             if (!codigos.usar("entrar", documento, datos.codigo().trim())) {
                 auditor.avisar(usuario.pase(), "Falló al entrar", "Código incorrecto");
@@ -104,10 +105,20 @@ public class AccesoService {
         if (usuarios.existsByDocumento(documento)) {
             throw ErrorApi.campos(Map.of("documento", "Ya existe una cuenta con este documento."));
         }
+        String correo = datos.correo().trim();
+        String llave = documento + " " + correo.toLowerCase(Locale.ROOT);
+        if (Validador.vacio(datos.codigo())) {
+            String codigo = codigos.crear("registro", llave).orElseThrow(() -> demasiados(15));
+            mandarCodigo(correo, codigo);
+            return pideCodigo(codigo);
+        }
+        if (!codigos.usar("registro", llave, datos.codigo().trim())) {
+            throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
+        }
         Usuario u = new Usuario();
         u.setDocumento(documento);
         u.setNombre(datos.nombre().trim());
-        u.setCorreo(datos.correo().trim());
+        u.setCorreo(correo);
         u.setNacionalidad(datos.nacionalidad());
         u.setNacimiento(datos.nacimiento());
         u.setClave(encoder.encode(datos.clave()));
@@ -217,6 +228,10 @@ public class AccesoService {
 
     private void avisar(Usuario u, String asunto, String texto, String enlace) {
         buzon.enviar("ms-notificaciones", "/correos", Mensaje.para(u.getDocumento(), asunto, texto, enlace));
+    }
+
+    private Acceso.Sesion pideCodigo(String codigo) {
+        return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
     }
 
     private Acceso.Sesion sesion(Usuario u) {
