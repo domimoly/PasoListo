@@ -230,15 +230,8 @@ Los [casos de prueba](docs/casos-de-prueba.xlsx) conservan su código en las pru
 - **Cuentas de funcionarios.** El administrador las crea, pero cada persona elige su contraseña con un código.
 - **Claves.** Van en variables de entorno, y los errores no muestran detalles internos.
 
-## Equipo
+## Autora
 
-| Integrante | Rol en el proyecto |
-|---|---|
-| **Dominga Ruiz** ([domimoly](https://github.com/domimoly)) | Jefa de proyecto y vista del funcionario de Aduanas y PDI |
-| **Armando Rosselot** | Análisis de requerimientos y documentación |
-| **Rayén Aguayo** | Arquitectura de software y diseño de la base de datos |
-| **Fabián Mondaca** | Desarrollo y pruebas de calidad |
-
-El grupo hizo la planificación, la especificación de requisitos (IEEE 830), los diagramas de arquitectura y un prototipo móvil por perfil. Esta versión une los cuatro perfiles en una sola página, pasa el administrador a un panel de escritorio y agrega el backend. La vista del funcionario partió de una versión generada con Google AI Studio.
+**Dominga Ruiz** ([domimoly](https://github.com/domimoly)) diseña y desarrolla PasoListo. El proyecto partió de un trabajo grupal del curso, del que conserva los requisitos y la idea de los cuatro perfiles. La primera versión de la vista del funcionario se generó con Google AI Studio.
 
 Las condiciones de uso están en [LICENSE](LICENSE).
