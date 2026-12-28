@@ -24,7 +24,7 @@ public final class Acceso {
                          String codigoDemo) {
     }
 
-    public record Salida(@NotBlank String token) {
+    public record Salida(@NotBlank @Size(max = 1000) String token) {
     }
 
     public record Registro(

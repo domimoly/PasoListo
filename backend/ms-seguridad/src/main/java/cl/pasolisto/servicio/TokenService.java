@@ -1,5 +1,6 @@
 package cl.pasolisto.servicio;
 
+import cl.pasolisto.comun.Tokens;
 import cl.pasolisto.modelo.Usuario;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -37,6 +38,6 @@ public class TokenService {
     }
 
     public Claims leer(String token) {
-        return Jwts.parserBuilder().setSigningKey(clave).require("uso", "sesion").build().parseClaimsJws(token).getBody();
+        return Tokens.lector(clave).require("uso", "sesion").build().parseClaimsJws(token).getBody();
     }
 }

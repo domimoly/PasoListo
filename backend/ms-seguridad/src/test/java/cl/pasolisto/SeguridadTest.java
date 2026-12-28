@@ -1,5 +1,6 @@
 package cl.pasolisto;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -20,9 +21,15 @@ import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.modelo.Usuario;
 import cl.pasolisto.repositorio.UsuarioRepository;
+import cl.pasolisto.servicio.TokenService;
 import com.jayway.jsonpath.JsonPath;
+import io.jsonwebtoken.UnsupportedJwtException;
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.List;
+import java.util.zip.Deflater;
+import java.util.zip.DeflaterOutputStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +55,8 @@ class SeguridadTest {
     private Buzon buzon;
     @Autowired
     private UsuarioRepository usuarios;
+    @Autowired
+    private TokenService tokens;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -171,6 +180,19 @@ class SeguridadTest {
         pase(segunda).andExpect(status().isOk());
         como(null, post("/api/acceso/salir"), "{\"token\":\"cualquier.cosa.falsa\"}").andExpect(status().isNoContent());
         verify(buzon).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).accion().equals("Cerró su sesión")));
+    }
+
+    @Test
+    void unTokenGiganteNoAgotaLaMemoria() throws Exception {
+        como(null, post("/api/acceso/salir"), "{\"token\":\"%s\"}".formatted("a".repeat(5000))).andExpect(status().isBadRequest());
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        try (DeflaterOutputStream comprimido = new DeflaterOutputStream(salida, new Deflater(9))) {
+            comprimido.write(new byte[500_000]);
+        }
+        Base64.Encoder base64 = Base64.getUrlEncoder().withoutPadding();
+        String token = base64.encodeToString("{\"alg\":\"HS256\",\"zip\":\"DEF\"}".getBytes()) + "." + base64.encodeToString(salida.toByteArray()) + ".AAAA";
+        assertThatThrownBy(() -> tokens.leer(token)).isInstanceOf(UnsupportedJwtException.class);
+        pase(token).andExpect(status().isUnauthorized());
     }
 
     @Test
