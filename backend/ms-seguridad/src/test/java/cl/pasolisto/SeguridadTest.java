@@ -184,6 +184,29 @@ class SeguridadTest {
         como(ADMIN, post("/api/admin/usuarios/" + propia.get(0) + "/activo"), "{\"activo\":false}").andExpect(status().isBadRequest());
     }
 
+    private ResultActions crear(Pase quien, String documento, String rol, String paso) throws Exception {
+        return como(quien, post("/api/admin/usuarios"), "{\"documento\":\"%s\",\"nombre\":\"Rosa Peña Díaz\",\"correo\":\"rosa@ejemplo.cl\",\"rol\":\"%s\",\"paso\":\"%s\",\"supervisor\":true}"
+                .formatted(documento, rol, paso));
+    }
+
+    @Test
+    void elAdministradorCreaUnaCuentaYElFuncionarioEligeSuContrasena() throws Exception {
+        crear(ADMIN, "12.312.312-3", "PDI", "Chacalluta").andExpect(status().isCreated()).andExpect(jsonPath("$.rol", is("PDI")))
+                .andExpect(jsonPath("$.supervisor", is(false))).andExpect(jsonPath("$.clave").doesNotExist());
+        crear(ADMIN, "12312312-3", "PDI", "Chacalluta").andExpect(jsonPath("$.campos.documento", containsString("Ya existe")));
+        String codigo = leer(como(null, post("/api/acceso/recuperar"), "{\"documento\":\"12312312-3\",\"correo\":\"rosa@ejemplo.cl\"}"), "$.codigoDemo");
+        como(null, post("/api/acceso/restablecer"), "{\"documento\":\"12312312-3\",\"codigo\":\"%s\",\"clave\":\"primera123\"}".formatted(codigo)).andExpect(status().isNoContent());
+        entrar("12312312-3", "primera123", true, "").andExpect(status().isOk()).andExpect(jsonPath("$.rol", is("PDI")));
+        verify(buzon).enviar(eq("ms-reportes"), eq("/auditoria"), argThat(a -> ((Anotacion) a).accion().equals("Creó una cuenta de funcionario")));
+    }
+
+    @Test
+    void soloElAdministradorCreaCuentasDeFuncionarios() throws Exception {
+        crear(PDI, "13.131.313-6", "ADMIN", "").andExpect(status().isForbidden());
+        crear(ADMIN, "13.131.313-0", "PDI", "Otro paso").andExpect(jsonPath("$.campos.documento").exists()).andExpect(jsonPath("$.campos.paso").exists());
+        crear(ADMIN, "AAB999999", "TURISTA", "").andExpect(jsonPath("$.campos.documento").exists()).andExpect(jsonPath("$.campos.rol").exists());
+    }
+
     @Test
     void nuncaDevuelveLaContrasena() throws Exception {
         como(ADMIN, get("/api/admin/usuarios"), null).andExpect(status().isOk()).andExpect(jsonPath("$[*].clave").doesNotExist());

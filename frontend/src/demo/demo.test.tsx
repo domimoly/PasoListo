@@ -54,6 +54,15 @@ describe('Cuentas de la demostración', () => {
     expect(() => enviar('', '/acceso/registro', datos)).toThrow('Revise los datos marcados.');
   });
 
+  test('el administrador crea un funcionario y él elige su contraseña', () => {
+    const datos = { documento: '12.312.312-3', nombre: 'Rosa Peña Díaz', correo: 'rosa@ejemplo.cl', rol: 'SAG', supervisor: true, paso: null };
+    expect(enviar(ADMIN, '/admin/usuarios', datos)).not.toHaveProperty('clave');
+    expect(() => enviar(ADMIN, '/admin/usuarios', datos)).toThrow('Revise los datos marcados.');
+    const { codigoDemo } = enviar<any>('', '/acceso/recuperar', { documento: datos.documento, correo: datos.correo });
+    enviar('', '/acceso/restablecer', { documento: datos.documento, codigo: codigoDemo, clave: 'primera123' });
+    expect(entrar(datos.documento, 'primera123', true)).toMatchObject({ rol: 'SAG', supervisor: true });
+  });
+
   test('sin una cuenta activa la sesión termina', () => {
     const camila = ver<any[]>(ADMIN, '/admin/usuarios').find((u) => u.documento === CAMILA);
     enviar(ADMIN, `/admin/usuarios/${camila.id}/activo`, { activo: false });

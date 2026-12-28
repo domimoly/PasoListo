@@ -39,6 +39,7 @@ const POR_ROL: Record<Rol, Pregunta[]> = {
     [ShieldAlert, '¿Por qué no puedo autorizar un cruce?', 'Lo decide el funcionario de la PDI y Aduanas. Usted puede registrar un tránsito y enviarlo a inspección.'],
     [FileSpreadsheet, 'El Excel tiene menos datos de los que espero', 'Baja lo que está en pantalla. Quite los filtros para tener todo.'],
     [Router, 'Un dispositivo no responde', 'Use Reiniciar. Si pide ajuste, use Calibrar.'],
+    [UserPlus, 'Llegó un funcionario nuevo', 'Cree su cuenta en Usuarios. Él elige su contraseña en Olvidé mi contraseña, con su RUN y el correo que usted escribió.'],
     [UserX, 'Una persona no puede entrar', 'Revise en Usuarios que su cuenta esté activa. La contraseña la cambia ella misma desde la entrada.'],
   ],
 };

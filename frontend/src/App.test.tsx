@@ -293,6 +293,24 @@ describe('Pasajero', () => {
   });
 });
 
+describe('Usuarios', () => {
+  test('el administrador crea la cuenta de un funcionario', async () => {
+    const nuevo = { id: 9, documento: '12312312-3', nombre: 'Rosa Peña Díaz', correo: 'rosa@ejemplo.cl', rol: 'PDI', activo: true };
+    servidor.mockImplementation((_, metodo) => (metodo === 'POST' ? [201, nuevo] : [200, []]));
+    abrir('/admin/usuarios', 'ADMIN');
+    await u.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    await boton('Crear');
+    expect(screen.getByText('Elija el cargo.')).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+    await llenar({ 'Nombre completo': 'Rosa Peña Díaz', RUN: '12.312.312-3', Correo: 'rosa@ejemplo.cl', Cargo: 'Funcionario PDI y Aduanas' });
+    await llenar({ 'Paso fronterizo': 'Chacalluta' });
+    await boton('Crear');
+    expect(servidor).toHaveBeenCalledWith('/admin/usuarios', 'POST', expect.objectContaining({ rol: 'PDI', supervisor: false, paso: 'Chacalluta' }));
+    expect(await screen.findByRole('heading', { name: 'Cuenta creada' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '12.312.312-3' })).toBeTruthy();
+  });
+});
+
 describe('Menú', () => {
   test('las secciones con varios apartados se abren con la flecha y se cierran con Escape', async () => {
     servidor.mockReturnValue([200, { cpu: 1, memoria: 1, memoriaUsada: 1, memoriaTotal: 1, disco: 1, base: 'MySQL', servicios: [{ id: 'ms-seguridad', nombre: 'Seguridad', estado: null }] }]);

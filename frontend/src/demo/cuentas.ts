@@ -116,6 +116,20 @@ const ORDEN = ['TURISTA', 'PDI', 'SAG', 'ADMIN'];
 export const usuarios = () =>
   base.cuentas.map(publica).sort((a, b) => ORDEN.indexOf(a.rol) - ORDEN.indexOf(b.rol) || a.nombre.localeCompare(b.nombre));
 
+type Funcionario = Pick<Cuenta, 'documento' | 'nombre' | 'correo' | 'rol' | 'paso' | 'supervisor'>;
+
+export function crear(admin: Cuenta, d: Funcionario) {
+  if (buscar(d.documento)) throw campos({ documento: 'Ya existe una cuenta con este documento.' });
+  const cuenta: Cuenta = {
+    id: nuevoId(), documento: limpiar(d.documento), nombre: d.nombre.trim(), correo: d.correo.trim(), nacionalidad: 'Chile', nacimiento: null,
+    clave: String(Math.random()), rol: d.rol, supervisor: d.supervisor, activo: true, paso: d.paso, accesoAnterior: null, creado: ahora(),
+  };
+  base.cuentas.push(cuenta);
+  anotar(admin, 'Creó una cuenta de funcionario', cuenta.nombre);
+  enviarCorreo(cuenta.documento, 'Su cuenta está lista', 'Elija su contraseña en Olvidé mi contraseña, con su RUN y este correo.', '/recuperar');
+  return publica(cuenta);
+}
+
 export function activar(admin: Cuenta, id: number, activo: boolean) {
   const cuenta = base.cuentas.find((c) => c.id === id);
   if (!cuenta) throw noExiste('Esa cuenta no existe.');
