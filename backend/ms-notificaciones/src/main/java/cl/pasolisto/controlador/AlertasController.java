@@ -5,6 +5,7 @@ import cl.pasolisto.modelo.Alerta;
 import cl.pasolisto.servicio.AlertaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AlertasController {
 
-    record Resolucion(@NotBlank(message = "Elija qué se hizo.") String accion) {
+    record Resolucion(@NotBlank(message = "Elija qué se hizo.") @Size(max = 60, message = "Use máximo 60 letras.") String accion) {
     }
 
     private final AlertaService alertas;

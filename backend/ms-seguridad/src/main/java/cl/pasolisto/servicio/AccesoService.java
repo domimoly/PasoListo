@@ -9,7 +9,9 @@ import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Acceso;
+import cl.pasolisto.modelo.SesionCerrada;
 import cl.pasolisto.modelo.Usuario;
+import cl.pasolisto.repositorio.SesionCerradaRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -26,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -41,6 +44,7 @@ public class AccesoService {
     }
 
     private final UsuarioRepository usuarios;
+    private final SesionCerradaRepository cerradas;
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final CodigoService codigos;
@@ -76,10 +80,11 @@ public class AccesoService {
         }
         if (usuario.getRol() == Rol.ADMIN) {
             if (Validador.vacio(datos.codigo())) {
-                String codigo = codigos.crear("entrar", documento);
+                String codigo = codigos.crear("entrar", documento).orElseThrow(() -> demasiados(15));
                 return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
             }
             if (!codigos.usar("entrar", documento, datos.codigo().trim())) {
+                auditor.avisar(usuario.pase(), "Falló al entrar", "Código incorrecto");
                 throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
             }
         }
@@ -122,7 +127,7 @@ public class AccesoService {
         String documento = Validador.normalizar(datos.documento());
         boolean coincide = usuarios.findByDocumento(documento)
                 .filter(u -> u.getCorreo().equalsIgnoreCase(datos.correo().trim())).isPresent();
-        String codigo = coincide ? codigos.crear("clave", documento) : null;
+        String codigo = coincide ? codigos.crear("clave", documento).orElse(null) : null;
         return new Acceso.CodigoEnviado("Si los datos coinciden, enviamos un código de 6 dígitos a su correo.", demo ? codigo : null);
     }
 
@@ -136,9 +141,24 @@ public class AccesoService {
         fallos.remove(documento);
     }
 
+    @Transactional
+    public void salir(String token) {
+        Claims datos;
+        try {
+            datos = tokens.leer(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            return;
+        }
+        if (datos.getId() == null || cerradas.existsById(datos.getId())) return;
+        cerradas.deleteByVenceBefore(Instant.now());
+        cerradas.save(new SesionCerrada(datos.getId(), datos.getExpiration().toInstant()));
+        usuarios.findByDocumento(datos.getSubject()).ifPresent(u -> auditor.anotar(u.pase(), "Cerró su sesión", ""));
+    }
+
     public Optional<String> pase(String token) {
         try {
             Claims datos = tokens.leer(token);
+            if (datos.getId() == null || cerradas.existsById(datos.getId())) return Optional.empty();
             return usuarios.findByDocumento(datos.getSubject()).filter(Usuario::isActivo)
                     .filter(u -> u.getClaveCambiada() == null || !datos.getIssuedAt().toInstant().isBefore(u.getClaveCambiada()))
                     .map(u -> firma.dePase(u.pase()));
@@ -195,7 +215,11 @@ public class AccesoService {
             fallos.remove(documento);
             return;
         }
-        throw new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere 5 minutos y vuelva a probar.", Map.of());
+        throw demasiados(5);
+    }
+
+    private static ErrorApi demasiados(int minutos) {
+        return new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere " + minutos + " minutos y vuelva a probar.", Map.of());
     }
 
     private ErrorApi fallo(String documento) {

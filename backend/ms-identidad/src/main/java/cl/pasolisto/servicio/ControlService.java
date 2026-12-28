@@ -7,6 +7,7 @@ import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Cruce;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Controles;
@@ -74,6 +75,8 @@ public class ControlService {
         }
         if (datos.nacimiento().isAfter(LocalDate.now())) e.put("nacimiento", "La fecha de nacimiento no puede ser futura.");
         else if (Validador.edad(datos.nacimiento()) >= 18) e.put("nacimiento", "La persona debe ser menor de 18 años.");
+        if (Opciones.falta(Opciones.CRUCES, datos.movimiento())) e.put("movimiento", "Elija si sale o entra al país.");
+        if (Opciones.falta(Opciones.COMPANIAS, datos.compania())) e.put("compania", "Elija con quién viaja.");
         boolean permiso = Validador.pidePermiso(datos.movimiento(), datos.compania());
         if (permiso && !Validador.folioNotarial(datos.folioNotarial())) {
             e.put("folioNotarial", "Escriba el folio del permiso notarial. Tiene entre 4 y 10 números.");
@@ -114,7 +117,7 @@ public class ControlService {
 
     public List<Cruce> cruces(LocalDateTime desde, LocalDateTime hasta) {
         return controles.findByTipoAndFechaBetween(TipoControl.MENOR, desde, hasta).stream()
-                .map(c -> new Cruce(c.getFecha(), c.getPaso(), !"Salida del país".equals(c.getMovimiento()), 1,
+                .map(c -> new Cruce(c.getFecha(), c.getPaso(), !Opciones.SALIDA.equals(c.getMovimiento()), 1,
                         c.isAprobado() ? EstadoTransito.APROBADO : EstadoTransito.RECHAZADO, null, 0)).toList();
     }
 

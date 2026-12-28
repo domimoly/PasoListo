@@ -6,6 +6,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import java.time.Duration;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -13,6 +15,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 class Envio {
+
+    private static final int MAX_ESPERA = 3600;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,9 +29,17 @@ class Envio {
     @Column(length = 4000)
     private String cuerpo;
 
+    private int intentos;
+    private Instant proximo;
+
     Envio(String servicio, String ruta, String cuerpo) {
         this.servicio = servicio;
         this.ruta = ruta;
         this.cuerpo = cuerpo;
+    }
+
+    void aplazar() {
+        intentos++;
+        proximo = Instant.now().plus(Duration.ofSeconds(Math.min(MAX_ESPERA, 3L << Math.min(intentos, 11))));
     }
 }

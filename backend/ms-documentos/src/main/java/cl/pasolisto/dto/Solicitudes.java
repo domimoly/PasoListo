@@ -17,17 +17,23 @@ public final class Solicitudes {
     @Builder
     public record DatosTramite(
             @NotNull TipoTramite tipo, boolean borrador,
-            String paso, String cruce, LocalDate fecha,
-            @Size(max = 12, message = "La patente es demasiado larga.") String patente, String paisPatente, String tipoVehiculo,
+            @Size(max = 40, message = "Elija el paso fronterizo.") String paso,
+            @Size(max = 40, message = "Elija si sale o entra al país.") String cruce, LocalDate fecha,
+            @Size(max = 12, message = "La patente es demasiado larga.") String patente,
+            @Size(max = 40, message = "Elija el país de la patente.") String paisPatente,
+            @Size(max = 40, message = "Elija el tipo de vehículo.") String tipoVehiculo,
             @Size(max = 40, message = "Use máximo 40 letras.") String marca, @Size(max = 40, message = "Use máximo 40 letras.") String modelo,
             Integer anio, Integer dias,
-            String categoria, String producto,
+            @Size(max = 40, message = "Elija si lleva un animal o un producto.") String categoria,
+            @Size(max = 40, message = "Elija qué va a declarar.") String producto,
             @Size(max = 40, message = "Use máximo 40 letras.") String cantidad,
             @Size(max = 200, message = "Use máximo 200 letras.") String descripcion,
-            Boolean certificado, @Size(max = 30, message = "Use máximo 30 letras.") String numeroCertificado, String paisOrigen,
+            Boolean certificado, @Size(max = 30, message = "Use máximo 30 letras.") String numeroCertificado,
+            @Size(max = 40, message = "Elija el país de origen.") String paisOrigen,
             @Size(max = 100, message = "Use máximo 100 letras.") String menor,
             @Size(max = 20, message = "El documento es demasiado largo.") String documentoMenor, LocalDate nacimientoMenor,
-            String compania, @Size(max = 10, message = "El folio debe tener entre 4 y 10 números.") String folioNotarial,
+            @Size(max = 40, message = "Elija con quién viaja.") String compania,
+            @Size(max = 10, message = "El folio debe tener entre 4 y 10 números.") String folioNotarial,
             @Size(max = 80, message = "Use máximo 80 letras.") String notaria) {
     }
 

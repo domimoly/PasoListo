@@ -25,11 +25,14 @@ import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
+import cl.pasolisto.modelo.Tramite;
+import cl.pasolisto.repositorio.TramiteRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -59,6 +62,8 @@ class DocumentosTest {
     private Identidad identidad;
     @MockitoBean
     private Alertas alertas;
+    @Autowired
+    private TramiteRepository tramites;
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -135,6 +140,33 @@ class DocumentosTest {
         como(PDI, get("/api/control/tramites/" + folio), null).andExpect(jsonPath("$.revisiones[2].bien", is(false)));
         como(PDI, post("/api/control/tramites/" + folio), "{\"aprobar\":true}").andExpect(jsonPath("$.tramite.estado", is("APROBADO")));
         verify(buzon).enviar(eq("ms-identidad"), eq("/controles"), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Salida del país ", "Salida del pais", "salida del país", "Otra cosa"})
+    void elPermisoNotarialNoSeEvitaCambiandoElTipoDeCruce(String cruce) throws Exception {
+        crear(menor("Uno de sus padres", "").replace("Salida del país", cruce)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.cruce").exists()).andExpect(jsonPath("$.campos.folioNotarial").exists());
+    }
+
+    @Test
+    void elFuncionarioVeSiFaltaElPermisoNotarial() throws Exception {
+        String folio = leer(crear(menor("Uno de sus padres", "48213")), "$.folio");
+        Tramite viejo = tramites.findByFolio(folio).orElseThrow();
+        viejo.setCruce("Salida del país ");
+        viejo.setFolioNotarial(null);
+        tramites.save(viejo);
+        como(PDI, get("/api/control/tramites/" + folio), null).andExpect(jsonPath("$.revisiones[2].bien", is(false)))
+                .andExpect(jsonPath("$.revisiones[2].detalle", is("Falta el folio")));
+    }
+
+    @Test
+    void soloAceptaLasOpcionesDeLosFormularios() throws Exception {
+        crear(declaracion("Fruta inventada", false).replace("Chacalluta", "Otro paso").replace("Perú", "Marte")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.producto").exists()).andExpect(jsonPath("$.campos.paso").exists()).andExpect(jsonPath("$.campos.paisOrigen").exists());
+        crear(declaracion("Miel", false).replace("\"Producto\"", "\"Otra\"")).andExpect(jsonPath("$.campos.categoria").exists());
+        crear(declaracion("Miel".repeat(60), false).replace("\"borrador\":false", "\"borrador\":true")).andExpect(jsonPath("$.campos.producto").exists());
+        verify(buzon, never()).enviar(eq("ms-notificaciones"), any(), any());
     }
 
     @Test

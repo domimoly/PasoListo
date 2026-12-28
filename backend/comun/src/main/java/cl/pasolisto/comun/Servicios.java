@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.cloud.client.loadbalancer.LoadBalancerInterceptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -43,6 +44,10 @@ public class Servicios {
     }
 
     void mandar(String servicio, String ruta, String json) {
-        base.post().uri("http://" + servicio + "/interno" + ruta).contentType(MediaType.APPLICATION_JSON).body(json).retrieve().toBodilessEntity();
+        base.post().uri("http://" + servicio + "/interno" + ruta).contentType(MediaType.APPLICATION_JSON).body(json).retrieve()
+                .onStatus(estado -> estado.isSameCodeAs(HttpStatus.INTERNAL_SERVER_ERROR), (peticion, respuesta) -> {
+                    throw new EnvioFallido(servicio);
+                })
+                .toBodilessEntity();
     }
 }

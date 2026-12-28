@@ -11,6 +11,7 @@ type Pedido = { quien: Cuenta; clave: string; id: number; datos: any; filtros: U
 const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /acceso/pruebas': cuentas.pruebas,
   'POST /acceso/entrar': (p) => cuentas.entrar(p.datos),
+  'POST /acceso/salir': (p) => cuentas.salir(p.quien),
   'POST /acceso/registro': (p) => cuentas.registrar(p.datos),
   'POST /acceso/recuperar': (p) => cuentas.recuperar(p.datos),
   'POST /acceso/restablecer': (p) => cuentas.restablecer(p.datos),

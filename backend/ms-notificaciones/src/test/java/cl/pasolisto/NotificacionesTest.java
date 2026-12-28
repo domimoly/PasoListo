@@ -81,6 +81,7 @@ class NotificacionesTest {
         como(SAG, post("/api/sag/alertas/" + id + "/escalar"), null).andExpect(jsonPath("$.estado", is("ESCALADA")));
         interno(get("/interno/alertas/SAG-100001/escalada"), null).andExpect(content().string("true"));
         como(SAG, post("/api/sag/alertas/" + id + "/resolver"), "{\"accion\":\"Decomiso\"}").andExpect(status().isBadRequest());
+        como(SUPERVISORA, post("/api/sag/alertas/" + id + "/resolver"), "{\"accion\":\"%s\"}".formatted("a".repeat(61))).andExpect(jsonPath("$.campos.accion").exists());
         como(SUPERVISORA, post("/api/sag/alertas/" + id + "/resolver"), "{\"accion\":\"Decomiso\"}").andExpect(jsonPath("$.estado", is("RESUELTA")));
         verify(buzon).enviar(eq("ms-documentos"), eq("/tramites/SAG-100001/retener"), any());
     }

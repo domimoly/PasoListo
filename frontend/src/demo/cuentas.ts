@@ -60,6 +60,8 @@ export function entrar(d: Entrada) {
   return { ...sesion(cuenta), pideCodigo: false, codigoDemo: null };
 }
 
+export const salir = (cuenta?: Cuenta) => cuenta && anotar(cuenta, 'Cerró su sesión');
+
 type Registro = Pick<Cuenta, 'documento' | 'nombre' | 'correo' | 'nacionalidad' | 'nacimiento' | 'clave'>;
 
 export function registrar(d: Registro) {

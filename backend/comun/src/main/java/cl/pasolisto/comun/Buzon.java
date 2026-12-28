@@ -6,6 +6,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -42,7 +43,7 @@ public class Buzon {
     @Scheduled(fixedDelay = 3000)
     void entregar() {
         Set<String> caidos = new HashSet<>();
-        for (Envio e : envios.findTop200ByOrderById()) {
+        for (Envio e : envios.pendientes(Instant.now(), Limit.of(200))) {
             if (caidos.contains(e.getServicio())) continue;
             try {
                 servicios.mandar(e.getServicio(), e.getRuta(), e.getCuerpo());
@@ -50,6 +51,10 @@ public class Buzon {
             } catch (ServicioCaido ex) {
                 caidos.add(e.getServicio());
                 log.debug("{}, se reintenta", ex.getMessage());
+            } catch (EnvioFallido ex) {
+                e.aplazar();
+                envios.save(e);
+                log.error("{} a {}, intento {}", ex.getMessage(), e.getRuta(), e.getIntentos());
             } catch (HttpClientErrorException ex) {
                 log.error("{} rechazó un envío a {}: {}", e.getServicio(), e.getRuta(), ex.getStatusCode());
                 envios.delete(e);

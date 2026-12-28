@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Rol, Sesion } from '../tipos';
-import { guardarSesion, leerSesion } from './api';
+import { guardarSesion, leerSesion, pedir } from './api';
 
 type Contexto = { sesion: Sesion | null; entrar: (s: Sesion) => void; salir: () => void };
 
@@ -22,7 +22,12 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('sesion-terminada', terminar);
   }, []);
 
-  return <SesionContext value={{ sesion, entrar: cambiar, salir: () => cambiar(null) }}>{children}</SesionContext>;
+  const salir = () => {
+    if (sesion) pedir('/acceso/salir', 'POST', { token: sesion.token }).catch(() => {});
+    cambiar(null);
+  };
+
+  return <SesionContext value={{ sesion, entrar: cambiar, salir }}>{children}</SesionContext>;
 }
 
 export const useSesion = () => useContext(SesionContext);

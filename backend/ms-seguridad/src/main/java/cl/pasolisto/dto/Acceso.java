@@ -24,6 +24,9 @@ public final class Acceso {
                          String codigoDemo) {
     }
 
+    public record Salida(@NotBlank String token) {
+    }
+
     public record Registro(
             @NotBlank(message = "Escriba su RUN o pasaporte.") String documento,
             @NotBlank(message = "Escriba su nombre completo.") @Size(min = 5, max = 100, message = "El nombre debe tener al menos 5 letras.") String nombre,

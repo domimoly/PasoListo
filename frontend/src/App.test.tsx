@@ -248,6 +248,7 @@ describe('Funcionario', () => {
     await boton('Sí, salir');
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeTruthy();
     expect(sessionStorage.length).toBe(0);
+    expect(servidor).toHaveBeenCalledWith('/acceso/salir', 'POST', { token: 'x' });
   });
 });
 
