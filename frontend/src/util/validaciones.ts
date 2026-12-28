@@ -22,9 +22,9 @@ export const pasaporteValido = (valor: string) => /^[A-Za-z0-9]{6,9}$/.test(valo
 
 export const documentoValido = (valor: string) => rutValido(valor) || pasaporteValido(valor);
 
-export const nombreValido = (valor: string) => /^[a-zA-ZáéíóúüÁÉÍÓÚÜñÑ\s]{5,}$/.test(valor.trim());
+export const nombreValido = (valor: string) => /^\p{Script=Latin}[\p{Script=Latin}\p{M} '’-]{4,99}$/u.test(valor.trim());
 
-export const notariaValida = (valor: string) => /^[a-zA-ZáéíóúüÁÉÍÓÚÜñÑ\s°.0-9-]{5,}$/.test(valor.trim());
+export const notariaValida = (valor: string) => /^[\p{Script=Latin}\p{M}\d °.,&'’-]{5,80}$/u.test(valor.trim());
 
 export const folioValido = (valor: string) => /^\d{4,10}$/.test(valor.trim());
 

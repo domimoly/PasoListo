@@ -28,6 +28,18 @@ class ValidadorTest {
         assertThat(Validador.patente(pais, patente)).isEqualTo(valida);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"João Conceição", "Jean-Pierre Roy", "Ana O'Higgins", "Ana O’Higgins", "Łukasz Kowalski", "Li Na", "Joa\u0303o Silva"})
+    void aceptaNombresDeOtrosPaises(String nombre) {
+        assertThat(Validador.nombre(nombre)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-----", "Ana 2 Soto", "Ana <b>Soto", "Ana"})
+    void rechazaLoQueNoEsUnNombre(String nombre) {
+        assertThat(Validador.nombre(nombre)).isFalse();
+    }
+
     @Test
     void cifraElCorreoYLoRecupera() throws Exception {
         CampoCifrado campo = new CampoCifrado("clave de prueba");
