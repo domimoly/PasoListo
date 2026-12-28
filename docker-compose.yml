@@ -1,5 +1,6 @@
 x-entorno: &entorno
   DB_HOST: mysql:3306
+  DB_USER: pasolisto
   DB_PASSWORD: ${DB_PASSWORD}
   JWT_SECRET: ${JWT_SECRET}
   DATOS_CLAVE: ${DATOS_CLAVE}
@@ -20,11 +21,14 @@ services:
   mysql:
     image: mysql:8.4
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_USER: pasolisto
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - datos:/var/lib/mysql
+      - ./mysql:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upasolisto -p$$MYSQL_PASSWORD --silent"]
       interval: 5s
       retries: 20
 
