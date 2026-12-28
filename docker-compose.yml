@@ -53,6 +53,11 @@ services:
       context: .
       args:
         SERVICIO: ms-seguridad
+    environment:
+      <<: *entorno
+      ADMIN_RUN: ${ADMIN_RUN:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-}
+      ADMIN_CORREO: ${ADMIN_CORREO:-}
 
   ms-identidad:
     <<: *servicio
@@ -88,6 +93,7 @@ services:
       CORREO_PUERTO: ${CORREO_PUERTO:-587}
       CORREO_USUARIO: ${CORREO_USUARIO:-}
       CORREO_CLAVE: ${CORREO_CLAVE:-}
+      CORREO_DESDE: ${CORREO_DESDE:-${CORREO_USUARIO:-}}
       CORREO_SAG: ${CORREO_SAG:-}
 
   ms-reportes:
