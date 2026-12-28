@@ -4,6 +4,7 @@ import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Cruce;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
@@ -30,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class TramiteService {
 
     private static final int MAX_DIAS = 180;
-    private static final String INGRESO = "Ingreso al país";
     private static final Map<TipoTramite, String> PREFIJOS = Map.of(TipoTramite.VEHICULO, "VH-", TipoTramite.SAG, "SAG-", TipoTramite.MENOR, "ME-");
 
     private final TramiteRepository tramites;
@@ -176,11 +176,11 @@ public class TramiteService {
             t.setAnio(d.anio());
             t.setDias(d.dias());
         } else if (t.getTipo() == TipoTramite.SAG) {
-            t.setCruce(INGRESO);
+            t.setCruce(Opciones.INGRESO);
             t.setCategoria(d.categoria());
             t.setProducto(d.producto());
             t.setCantidad(d.cantidad());
-            t.setDescripcion("Animal".equals(d.categoria()) ? null : d.descripcion());
+            t.setDescripcion(Opciones.ANIMAL.equals(d.categoria()) ? null : d.descripcion());
             t.setCertificado(Boolean.TRUE.equals(d.certificado()));
             t.setNumeroCertificado(t.getCertificado() ? d.numeroCertificado() : null);
             t.setPaisOrigen(d.paisOrigen());
@@ -197,23 +197,25 @@ public class TramiteService {
 
     private Map<String, String> revisar(Tramite t, Pase usuario) {
         Map<String, String> e = new LinkedHashMap<>();
-        if (Validador.vacio(t.getPaso())) e.put("paso", "Elija el paso fronterizo.");
-        if (Validador.vacio(t.getCruce())) e.put("cruce", "Elija si sale o entra al país.");
+        if (Opciones.falta(Opciones.PASOS, t.getPaso())) e.put("paso", "Elija el paso fronterizo.");
+        if (Opciones.falta(Opciones.CRUCES, t.getCruce())) e.put("cruce", "Elija si sale o entra al país.");
         if (t.getFecha() == null) e.put("fecha", "Elija la fecha del cruce.");
         else if (t.getFecha().isBefore(LocalDate.now())) e.put("fecha", "La fecha del cruce ya pasó.");
         if (t.getTipo() == TipoTramite.VEHICULO) {
+            if (Opciones.falta(Opciones.PAISES, t.getPaisPatente())) e.put("paisPatente", "Elija el país de la patente.");
             if (!Validador.patente(t.getPaisPatente(), t.getPatente())) {
                 e.put("patente", "La patente no tiene el formato de " + (Validador.vacio(t.getPaisPatente()) ? "ese país" : t.getPaisPatente()) + ".");
             }
-            if (Validador.vacio(t.getTipoVehiculo())) e.put("tipoVehiculo", "Elija el tipo de vehículo.");
+            if (Opciones.falta(Opciones.VEHICULOS, t.getTipoVehiculo())) e.put("tipoVehiculo", "Elija el tipo de vehículo.");
             if (Validador.vacio(t.getMarca())) e.put("marca", "Escriba la marca.");
             if (Validador.vacio(t.getModelo())) e.put("modelo", "Escriba el modelo.");
             int maximo = LocalDate.now().getYear() + 1;
             if (t.getAnio() == null || t.getAnio() < 1950 || t.getAnio() > maximo) e.put("anio", "El año debe estar entre 1950 y " + maximo + ".");
             if (t.getDias() == null || t.getDias() < 1 || t.getDias() >= MAX_DIAS) e.put("dias", "La estadía debe ser de 1 a 179 días.");
         } else if (t.getTipo() == TipoTramite.SAG) {
-            boolean animal = "Animal".equals(t.getCategoria());
-            if (Validador.vacio(t.getProducto())) e.put("producto", "Elija qué va a declarar.");
+            boolean animal = Opciones.ANIMAL.equals(t.getCategoria());
+            if (Opciones.falta(Opciones.CATEGORIAS, t.getCategoria())) e.put("categoria", "Elija si lleva un animal o un producto.");
+            if (Opciones.falta(animal ? Opciones.ANIMALES : Opciones.PRODUCTOS, t.getProducto())) e.put("producto", "Elija qué va a declarar.");
             if (Validador.vacio(t.getCantidad())) e.put("cantidad", "Escriba la cantidad. Ejemplo: 2 kg");
             else if (animal && !t.getCantidad().trim().matches("[1-9]|1\\d|20")) e.put("cantidad", "Escriba un número entre 1 y 20.");
             if (!animal && (t.getDescripcion() == null || t.getDescripcion().trim().length() < 10)) {
@@ -222,7 +224,7 @@ public class TramiteService {
             if (t.getCertificado() && (t.getNumeroCertificado() == null || !t.getNumeroCertificado().trim().matches("[A-Za-z0-9-]{5,30}"))) {
                 e.put("numeroCertificado", "El número de certificado tiene al menos 5 letras o números.");
             }
-            if (Validador.vacio(t.getPaisOrigen())) e.put("paisOrigen", "Elija el país de origen.");
+            if (Opciones.falta(Opciones.PAISES, t.getPaisOrigen())) e.put("paisOrigen", "Elija el país de origen.");
             if (animal && usuario.nacimiento() != null && Validador.edad(usuario.nacimiento()) < 18) {
                 e.put("categoria", "Solo una persona mayor de 18 años puede declarar un animal.");
             }
@@ -233,7 +235,7 @@ public class TramiteService {
             if (t.getNacimientoMenor() == null) e.put("nacimientoMenor", "Elija la fecha de nacimiento.");
             else if (t.getNacimientoMenor().isAfter(LocalDate.now())) e.put("nacimientoMenor", "La fecha de nacimiento no puede ser futura.");
             else if (Validador.edad(t.getNacimientoMenor()) >= 18) e.put("nacimientoMenor", "La persona debe ser menor de 18 años.");
-            if (Validador.vacio(t.getCompania())) e.put("compania", "Elija con quién viaja.");
+            if (Opciones.falta(Opciones.COMPANIAS, t.getCompania())) e.put("compania", "Elija con quién viaja.");
             else if (Validador.pidePermiso(t.getCruce(), t.getCompania())) {
                 if (!Validador.folioNotarial(t.getFolioNotarial())) e.put("folioNotarial", "El folio debe tener entre 4 y 10 números.");
                 if (Validador.vacio(t.getNotaria())) e.put("notaria", "Escriba el nombre de la notaría.");

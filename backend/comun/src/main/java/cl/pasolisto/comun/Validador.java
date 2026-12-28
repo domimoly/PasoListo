@@ -58,7 +58,7 @@ public final class Validador {
     }
 
     public static boolean pidePermiso(String cruce, String compania) {
-        return "Salida del país".equals(cruce) && !"Sus dos padres".equals(compania);
+        return !Opciones.INGRESO.equals(cruce) && !Opciones.DOS_PADRES.equals(compania);
     }
 
     public static int edad(LocalDate nacimiento) {

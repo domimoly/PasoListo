@@ -67,10 +67,14 @@ public class RevisionService {
     }
 
     private List<Hallado.Revision> menor(Tramite t) {
-        Hallado.Revision permiso = t.getFolioNotarial() == null
-                ? new Hallado.Revision("Permiso notarial", true, "No lo necesita")
-                : revision("Permiso notarial", notaria.autorizacionValida(t.getFolioNotarial()), "Folio " + t.getFolioNotarial() + " válido", "No figura en el registro");
-        return List.of(documento("Documento del menor", t.getDocumentoMenor()), documento("Documento del adulto", t.getDocumento()), permiso);
+        return List.of(documento("Documento del menor", t.getDocumentoMenor()), documento("Documento del adulto", t.getDocumento()), permiso(t));
+    }
+
+    private Hallado.Revision permiso(Tramite t) {
+        String nombre = "Permiso notarial";
+        if (!Validador.pidePermiso(t.getCruce(), t.getCompania())) return new Hallado.Revision(nombre, true, "No lo necesita");
+        if (t.getFolioNotarial() == null) return new Hallado.Revision(nombre, false, "Falta el folio");
+        return revision(nombre, notaria.autorizacionValida(t.getFolioNotarial()), "Folio " + t.getFolioNotarial() + " válido", "No figura en el registro");
     }
 
     private Hallado.Revision documento(String nombre, String valor) {

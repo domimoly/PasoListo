@@ -101,6 +101,8 @@ class IdentidadTest {
         como(PDI, post("/api/control/menor"), menor.formatted(LocalDate.now().minusYears(12), "Otro adulto")).andExpect(jsonPath("$.campos.folioNotarial").exists());
         como(PDI, post("/api/control/menor"), menor.formatted(LocalDate.now().minusYears(19), "Sus dos padres")).andExpect(jsonPath("$.campos.nacimiento").exists());
         como(PDI, post("/api/control/menor"), menor.formatted(LocalDate.now().minusYears(12), "Sus dos padres")).andExpect(jsonPath("$.aprobado", is(true)));
+        como(PDI, post("/api/control/menor"), menor.formatted(LocalDate.now().minusYears(12), "Otro adulto").replace("Salida del país", "Salida del pais"))
+                .andExpect(jsonPath("$.campos.movimiento").exists()).andExpect(jsonPath("$.campos.folioNotarial").exists());
     }
 
     @Test
