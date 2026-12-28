@@ -15,14 +15,12 @@ import cl.pasolisto.repositorio.SesionCerradaRepository;
 import cl.pasolisto.repositorio.UsuarioRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -37,12 +35,6 @@ public class AccesoService {
     private static final List<String[]> PRUEBAS = List.of(
             new String[]{"Pasajera", "44.444.444-4"}, new String[]{"Funcionaria PDI", "11.111.111-1"},
             new String[]{"Inspector SAG", "22.222.222-2"}, new String[]{"Administradora", "33.333.333-3"});
-    private static final int MAX_FALLOS = 5;
-    private static final Duration BLOQUEO = Duration.ofMinutes(5);
-
-    private record Fallos(int cantidad, Instant ultimo) {
-    }
-
     private final UsuarioRepository usuarios;
     private final SesionCerradaRepository cerradas;
     private final PasswordEncoder encoder;
@@ -51,7 +43,7 @@ public class AccesoService {
     private final Auditor auditor;
     private final Buzon buzon;
     private final Firma firma;
-    private final Map<String, Fallos> fallos = new ConcurrentHashMap<>();
+    private final Bloqueo bloqueo;
 
     @Value("${app.demo.activa}")
     private boolean demo;
@@ -66,7 +58,7 @@ public class AccesoService {
 
     public Acceso.Sesion entrar(Acceso.Entrada datos) {
         String documento = Validador.normalizar(datos.documento());
-        revisarBloqueo(documento);
+        if (bloqueo.activo(documento)) throw demasiados(5);
         Usuario usuario = usuarios.findByDocumento(documento)
                 .filter(u -> encoder.matches(datos.clave(), u.getClave()))
                 .orElseThrow(() -> fallo(documento));
@@ -88,7 +80,7 @@ public class AccesoService {
                 throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
             }
         }
-        fallos.remove(documento);
+        bloqueo.olvidar(documento);
         usuario.setAccesoAnterior(usuario.getUltimoAcceso());
         usuario.setUltimoAcceso(LocalDateTime.now());
         usuarios.save(usuario);
@@ -138,7 +130,7 @@ public class AccesoService {
         }
         Usuario u = usuarios.findByDocumento(documento).orElseThrow(() -> ErrorApi.noExiste("La cuenta no existe."));
         guardarClave(u, datos.clave());
-        fallos.remove(documento);
+        bloqueo.olvidar(documento);
     }
 
     @Transactional
@@ -208,23 +200,13 @@ public class AccesoService {
         if (!Validador.nombre(nombre)) throw ErrorApi.campos(Map.of("nombre", "Escriba su nombre completo, sin números."));
     }
 
-    private void revisarBloqueo(String documento) {
-        Fallos f = fallos.get(documento);
-        if (f == null || f.cantidad() < MAX_FALLOS) return;
-        if (Instant.now().isAfter(f.ultimo().plus(BLOQUEO))) {
-            fallos.remove(documento);
-            return;
-        }
-        throw demasiados(5);
-    }
-
     private static ErrorApi demasiados(int minutos) {
         return new ErrorApi(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espere " + minutos + " minutos y vuelva a probar.", Map.of());
     }
 
     private ErrorApi fallo(String documento) {
         auditor.avisar(usuarios.findByDocumento(documento).map(Usuario::pase).orElse(null), "Falló al entrar", "Contraseña o documento incorrectos");
-        fallos.merge(documento, new Fallos(1, Instant.now()), (a, b) -> new Fallos(a.cantidad() + 1, b.ultimo()));
+        bloqueo.anotar(documento);
         return new ErrorApi(HttpStatus.UNAUTHORIZED, "El documento o la contraseña no son correctos.", Map.of());
     }
 }

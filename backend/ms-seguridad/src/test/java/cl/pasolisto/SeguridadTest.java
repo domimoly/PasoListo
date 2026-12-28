@@ -183,6 +183,15 @@ class SeguridadTest {
     }
 
     @Test
+    void rechazaDocumentosYClavesGigantes() throws Exception {
+        String gigante = "9".repeat(5000);
+        entrar(gigante, "transito2026", false, "").andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.documento").exists());
+        entrar("44444444-4", gigante, false, "").andExpect(jsonPath("$.campos.clave").exists());
+        como(null, post("/api/acceso/recuperar"), "{\"documento\":\"%s\",\"correo\":\"%s\"}".formatted(gigante, gigante))
+                .andExpect(jsonPath("$.campos.documento").exists()).andExpect(jsonPath("$.campos.correo").exists());
+    }
+
+    @Test
     void unTokenGiganteNoAgotaLaMemoria() throws Exception {
         como(null, post("/api/acceso/salir"), "{\"token\":\"%s\"}".formatted("a".repeat(5000))).andExpect(status().isBadRequest());
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
