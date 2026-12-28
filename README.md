@@ -201,7 +201,7 @@ Los registros de identidad, de notarías y de la aduana argentina, los dispositi
 
 ## Pruebas
 
-Son 186 pruebas: 94 en la página (Vitest), 15 de ellas para la demostración, y 92 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
+Son 186 pruebas: 94 en la página (Vitest), 15 de ellas para la demostración, y 92 en los servicios (JUnit). GitHub Actions corre todas en cada pull request. Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
 
 ```powershell
 cd frontend; npm test
@@ -213,6 +213,6 @@ cd ../backend; .\mvnw test
 ```
 backend/    Microservicios en Spring Boot, uno por carpeta, y la biblioteca comun
 frontend/   Página en React: paginas por rol, componentes, utilidades y la demostración en línea
-docs/       Casos de prueba y manual del prototipo del curso
+docs/       Casos de prueba y manual del funcionario
 capturas/   Imágenes de este documento
 ```
