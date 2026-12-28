@@ -26,6 +26,14 @@ test('pasaporte, nombre y folio', () => {
   expect(folioValido('AB12')).toBe(false);
 });
 
+test.each(['João Conceição', 'Jean-Pierre Roy', "Ana O'Higgins", 'Ana O’Higgins', 'Łukasz Kowalski', 'Li Na', 'Joa\u0303o Silva'])('acepta el nombre %s', (nombre) => {
+  expect(nombreValido(nombre)).toBe(true);
+});
+
+test.each(['-----', "' ' '", 'Ana 2 Soto', 'Ana <b>Soto', 'Ana', 'a'.repeat(101)])('rechaza el nombre "%s"', (nombre) => {
+  expect(nombreValido(nombre)).toBe(false);
+});
+
 test('la mayoría de edad se cumple el día del cumpleaños', () => {
   const hoy = new Date(2026, 5, 15, 9);
   expect(edad('2008-06-15', hoy)).toBe(18);
