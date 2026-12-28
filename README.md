@@ -81,7 +81,7 @@ flowchart LR
 | `ms-notificaciones` | 8085 | Alertas del SAG y mensajes |
 | `ms-reportes` | 8086 | Reportes, auditoría y estado de los servicios |
 
-- Las consultas entre servicios van por REST. Los avisos se guardan primero en una fila propia y se entregan en segundo plano: si el servicio de destino está apagado, llegan cuando vuelve.
+- Las consultas entre servicios van por REST. Los avisos se guardan primero en una fila propia y se entregan en segundo plano: si el servicio de destino está apagado, llegan cuando vuelve, y si uno falla se reintenta sin detener a los demás.
 - Las rutas `/interno` solo aceptan a otro servicio y el gateway no las publica.
 - `comun` es una biblioteca con lo que comparten: validaciones, cifrado, pase interno y fila de envíos.
 
@@ -187,6 +187,9 @@ Copie `.env.example` como `.env`, complete las tres claves (`JWT_SECRET` necesit
 - El token de la sesión no sirve para hablar directo con un servicio: solo el gateway puede cambiarlo por un pase.
 - Las contraseñas se guardan con BCrypt. Cambiar la contraseña cierra las otras sesiones.
 - Cinco contraseñas incorrectas bloquean la cuenta por 5 minutos y quedan en la auditoría con su dirección IP.
+- Los códigos de 6 dígitos duran 5 minutos. Después de cinco incorrectos, o de pedir cinco seguidos, hay que esperar 15 minutos.
+- Cerrar sesión la termina también en el servidor.
+- El servidor solo acepta las opciones que aparecen en los formularios.
 - Consultar un folio exige el documento de quien hizo el trámite.
 - Las claves van en variables de entorno y los errores no muestran detalles internos.
 
@@ -196,7 +199,7 @@ Los registros de identidad, de notarías y de la aduana argentina, los dispositi
 
 ## Pruebas
 
-Son 137 pruebas: 70 en la página (Vitest), 14 de ellas para la demostración, y 67 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
+Son 149 pruebas: 70 en la página (Vitest), 14 de ellas para la demostración, y 79 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
 
 ```powershell
 cd frontend; npm test
