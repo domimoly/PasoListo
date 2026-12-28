@@ -18,11 +18,12 @@ type Props<T> = {
   buscar: string;
   filtros?: { etiqueta: string; opciones: string[]; valor: (fila: T) => string }[];
   accion?: (fila: T, cambiar: (nueva: T) => void) => ReactNode;
+  crear?: (agregar: (nueva: T) => void) => ReactNode;
 };
 
 const POR_PAGINA = 12;
 
-export default function Listado<T extends object>({ titulo, resumen, ruta, columnas, id, buscar, filtros, accion }: Props<T>) {
+export default function Listado<T extends object>({ titulo, resumen, ruta, columnas, id, buscar, filtros, accion, crear }: Props<T>) {
   const { datos, setDatos, error, recargar } = useDatos<T[]>(ruta);
   const [texto, setTexto] = useState('');
   const [elegidas, setElegidas] = useState<Record<string, string>>({});
@@ -60,6 +61,7 @@ export default function Listado<T extends object>({ titulo, resumen, ruta, colum
         <button type="button" className="boton-borde" disabled={!filas.length} onClick={() => bajarExcel(titulo, filas, columnas)}>
           <Download aria-hidden className="size-5" /> Excel
         </button>
+        {crear?.((nueva) => setDatos([nueva, ...datos]))}
       </div>
       <Tabla columnas={[...columnas, ...extra]} filas={visibles} id={id} vacio="No hay resultados con esa búsqueda." />
       <Paginas pagina={pagina} paginas={Math.ceil(filas.length / POR_PAGINA)} ir={setPagina} texto={`${numero(filas.length)} de ${numero(datos.length)}`} />

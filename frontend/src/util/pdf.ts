@@ -13,6 +13,11 @@ const NOTA = 'Proyecto académico con datos ficticios. No es un documento oficia
 const IZQUIERDA = 20;
 const DERECHA = 190;
 
+// La letra Helvetica del PDF no trae Ł, ı u Ő: se escriben con su letra simple
+const SIMPLES: Record<string, string> = { Ł: 'L', ł: 'l', Đ: 'D', đ: 'd', ı: 'i' };
+export const paraPdf = (valor: string) =>
+  valor.normalize('NFC').replace(/[^\u0000-\u00ffŠšŽžŒœŸ‘’“”–—…•€]/g, (letra) => SIMPLES[letra] ?? letra.normalize('NFD')[0]);
+
 const TITULOS = {
   VEHICULO: 'Salida y Admisión Temporal de Vehículos',
   SAG: 'Declaración Jurada para el SAG',
@@ -30,7 +35,7 @@ async function crear() {
 
 function texto(pdf: jsPDF, valor: string | string[], x: number, y: number, tamano = 10, { negrita = false, color = TINTA, derecha = false } = {}) {
   pdf.setFont('helvetica', negrita ? 'bold' : 'normal').setFontSize(tamano).setTextColor(color);
-  pdf.text(valor, x, y, { align: derecha ? 'right' : 'left' });
+  pdf.text(Array.isArray(valor) ? valor.map(paraPdf) : paraPdf(valor), x, y, { align: derecha ? 'right' : 'left' });
 }
 
 function linea(pdf: jsPDF, y: number, color = LINEA) {

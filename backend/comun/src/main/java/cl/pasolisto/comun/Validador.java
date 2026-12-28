@@ -50,7 +50,7 @@ public final class Validador {
     }
 
     public static boolean nombre(String valor) {
-        return valor != null && valor.trim().matches("[\\p{L} '-]{5,100}");
+        return valor != null && valor.trim().matches("\\p{IsLatin}[\\p{IsLatin}\\p{M} '’-]{4,99}");
     }
 
     public static boolean folioNotarial(String valor) {

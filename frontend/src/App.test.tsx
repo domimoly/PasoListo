@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import App from './App';
 import type { Rol } from './tipos';
 import { guardarSesion } from './util/api';
@@ -290,6 +290,71 @@ describe('Pasajero', () => {
     await u.click(screen.getByLabelText('Producto'));
     expect(screen.queryByText('Carné de vacunas al día')).toBeNull();
     expect(screen.getByText('Certificado sanitario del producto')).toBeTruthy();
+  });
+});
+
+describe('Inactividad', () => {
+  const pasan = (minutos: number) => act(() => { vi.advanceTimersByTime(minutos * 60_000); });
+  const ventana = () => screen.queryByRole('dialog', { name: '¿Sigue ahí?' });
+
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test('avisa un minuto antes y se puede seguir', () => {
+    abrir('/control', 'PDI');
+    pasan(10);
+    fireEvent.keyDown(window);
+    pasan(13);
+    expect(ventana()).toBeNull();
+    pasan(1);
+    expect(ventana()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sigo aquí' }));
+    pasan(13);
+    expect(ventana()).toBeNull();
+    expect(sessionStorage.length).toBe(1);
+  });
+
+  test('cierra la sesión del funcionario a los 15 minutos y explica por qué', () => {
+    abrir('/control', 'PDI');
+    pasan(15);
+    expect(screen.getByRole('button', { name: 'Funcionarios', pressed: true })).toBeTruthy();
+    expect(screen.getByText('Cerramos su sesión porque pasó un rato sin usarla.')).toBeTruthy();
+    expect(sessionStorage.length).toBe(0);
+    expect(servidor).toHaveBeenCalledWith('/acceso/salir', 'POST', { token: 'x' });
+  });
+
+  test('un equipo que estuvo suspendido no sigue con la sesión abierta', () => {
+    abrir('/control', 'PDI');
+    vi.setSystemTime(Date.now() + 60 * 60_000);
+    fireEvent.pointerMove(window);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  test('el pasajero tiene 30 minutos', () => {
+    abrir('/tramites', 'TURISTA');
+    pasan(28);
+    expect(ventana()).toBeNull();
+    pasan(2);
+    expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('Usuarios', () => {
+  test('el administrador crea la cuenta de un funcionario', async () => {
+    const nuevo = { id: 9, documento: '12312312-3', nombre: 'Rosa Peña Díaz', correo: 'rosa@ejemplo.cl', rol: 'PDI', activo: true };
+    servidor.mockImplementation((_, metodo) => (metodo === 'POST' ? [201, nuevo] : [200, []]));
+    abrir('/admin/usuarios', 'ADMIN');
+    await u.click(await screen.findByRole('button', { name: 'Crear cuenta' }));
+    await boton('Crear');
+    expect(screen.getByText('Elija el cargo.')).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+    await llenar({ 'Nombre completo': 'Rosa Peña Díaz', RUN: '12.312.312-3', Correo: 'rosa@ejemplo.cl', Cargo: 'Funcionario PDI y Aduanas' });
+    await llenar({ 'Paso fronterizo': 'Chacalluta' });
+    await boton('Crear');
+    expect(servidor).toHaveBeenCalledWith('/admin/usuarios', 'POST', expect.objectContaining({ rol: 'PDI', supervisor: false, paso: 'Chacalluta' }));
+    expect(await screen.findByRole('heading', { name: 'Cuenta creada' })).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '12.312.312-3' })).toBeTruthy();
   });
 });
 

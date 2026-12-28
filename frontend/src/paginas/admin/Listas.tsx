@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { UserPlus } from 'lucide-react';
 import Estado, { Marca, nombreEstado } from '../../componentes/Estado';
 import Listado, { type Columna } from '../../componentes/Listado';
 import type { Alerta, Control, Registro, Tramite, Usuario } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
 import { dia, documento, momento, nombreTramite, ROLES } from '../../util/textos';
+import NuevoFuncionario from './NuevoFuncionario';
 
 const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const TIPO = { IDENTIDAD: 'Identidad', MENOR: 'Menor de edad', NOTARIAL: 'Permiso notarial' };
@@ -121,6 +123,16 @@ function Activar({ u, cambiar }: { u: Usuario; cambiar: (u: Usuario) => void }) 
   return error ? <span className="text-mal">{error}</span> : <button type="button" className="enlace" onClick={enviar}>{u.activo ? 'Desactivar' : 'Activar'}</button>;
 }
 
+function Crear({ agregar }: { agregar: (u: Usuario) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <button type="button" className="boton" onClick={() => setAbierto(true)}><UserPlus aria-hidden className="size-5" /> Crear cuenta</button>
+      {abierto && <NuevoFuncionario cerrar={() => setAbierto(false)} alCrear={agregar} />}
+    </>
+  );
+}
+
 export function Usuarios() {
   return (
     <Listado
@@ -128,6 +140,7 @@ export function Usuarios() {
       resumen={(f) => `${contar(f.length, 'cuenta', 'cuentas')}, ${f.filter((u) => u.rol === 'TURISTA').length} de pasajeros`}
       filtros={[{ etiqueta: 'Rol', opciones: Object.values(ROLES), valor: (u) => ROLES[u.rol] }]}
       accion={(u, cambiar) => <Activar u={u} cambiar={cambiar} />}
+      crear={(agregar) => <Crear agregar={agregar} />}
     />
   );
 }
