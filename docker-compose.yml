@@ -1,17 +1,19 @@
+x-entorno: &entorno
+  DB_HOST: mysql:3306
+  DB_PASSWORD: ${DB_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET}
+  DATOS_CLAVE: ${DATOS_CLAVE}
+  DEMO: ${DEMO:-false}
+  EUREKA_URL: http://ms-eureka:8761/eureka/
+  TZ: America/Santiago
+
 x-servicio: &servicio
   depends_on:
     mysql:
       condition: service_healthy
     ms-eureka:
       condition: service_started
-  environment:
-    DB_HOST: mysql:3306
-    DB_PASSWORD: ${DB_PASSWORD}
-    JWT_SECRET: ${JWT_SECRET}
-    DATOS_CLAVE: ${DATOS_CLAVE}
-    DEMO: ${DEMO:-false}
-    EUREKA_URL: http://ms-eureka:8761/eureka/
-    TZ: America/Santiago
+  environment: *entorno
   restart: unless-stopped
 
 services:
@@ -79,6 +81,14 @@ services:
       context: .
       args:
         SERVICIO: ms-notificaciones
+    environment:
+      <<: *entorno
+      PAGINA_URL: ${PAGINA_URL:-http://localhost:8080}
+      CORREO_SERVIDOR: ${CORREO_SERVIDOR:-}
+      CORREO_PUERTO: ${CORREO_PUERTO:-587}
+      CORREO_USUARIO: ${CORREO_USUARIO:-}
+      CORREO_CLAVE: ${CORREO_CLAVE:-}
+      CORREO_SAG: ${CORREO_SAG:-}
 
   ms-reportes:
     <<: *servicio

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CodigoService {
 
-    private static final Duration VIGENCIA = Duration.ofMinutes(5);
+    static final Duration VIGENCIA = Duration.ofMinutes(5);
     private static final Duration ESPERA = Duration.ofMinutes(15);
     private static final int MAX_FALLOS = 5;
     private static final int MAX_PEDIDOS = 5;
