@@ -54,6 +54,7 @@ const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /admin/declaraciones': () => tramites.enviados('SAG'),
   'GET /admin/alertas': () => base.alertas,
   'GET /admin/usuarios': cuentas.usuarios,
+  'POST /admin/usuarios': (p) => cuentas.crear(p.quien, p.datos),
   'POST /admin/usuarios/:/activo': (p) => cuentas.activar(p.quien, p.id, p.datos.activo),
   'GET /admin/dispositivos': () => base.dispositivos,
   'POST /admin/dispositivos/:/probar': (p) => cruces.usarDispositivo(p.quien, p.id, 'probar'),
