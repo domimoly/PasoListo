@@ -46,7 +46,7 @@ Según el caso del curso, en el paso Los Libertadores se han registrado esperas 
 
 ![Vista del inspector del SAG](capturas/sag.png)
 
-**Administrador TI.** Panel de escritorio con tránsitos, registros, alertas, reportes, infraestructura, dispositivos, auditoría y usuarios. Puede enviar un tránsito a inspección, pero no autorizar un cruce.
+**Administrador TI.** Panel de escritorio con tránsitos, registros, alertas, reportes, infraestructura, dispositivos, auditoría y usuarios. Crea las cuentas de los funcionarios y puede enviar un tránsito a inspección, pero no autorizar un cruce.
 
 ![Reportes](capturas/admin-reportes.png)
 
@@ -161,7 +161,7 @@ Copie `.env.example` como `.env`, complete las tres claves (`JWT_SECRET` necesit
 | RF-15 Estado del trámite | Listo | Con la cuenta o con el folio y el documento |
 | RF-16, RF-17 Reportes en PDF y Excel | Listo | Ingresos y salidas de personas y vehículos, menores y SAG, por paso y fechas |
 | RF-18 Borradores | Listo | Se retoman desde cualquier equipo |
-| RF-19 Cuentas de usuario | Listo | Registro, recuperación y cambio de contraseña |
+| RF-19 Cuentas de usuario | Listo | Registro, recuperación y cambio de contraseña. El administrador crea las de los funcionarios |
 | RF-20 Acceso por rol | Listo | Entrada propia para funcionarios en `/funcionarios` |
 
 ## Requisitos no funcionales
@@ -189,6 +189,8 @@ Copie `.env.example` como `.env`, complete las tres claves (`JWT_SECRET` necesit
 - Cinco contraseñas incorrectas bloquean la cuenta por 5 minutos y quedan en la auditoría con su dirección IP.
 - Los códigos de 6 dígitos duran 5 minutos. Después de cinco incorrectos, o de pedir cinco seguidos, hay que esperar 15 minutos.
 - Cerrar sesión la termina también en el servidor.
+- La sesión se cierra sola si no se usa: 15 minutos para los funcionarios y 30 para los pasajeros, con un aviso un minuto antes.
+- El funcionario elige su propia contraseña. El administrador crea la cuenta, pero nunca la conoce.
 - El servidor solo acepta las opciones que aparecen en los formularios.
 - Consultar un folio exige el documento de quien hizo el trámite.
 - Las claves van en variables de entorno y los errores no muestran detalles internos.
@@ -199,7 +201,7 @@ Los registros de identidad, de notarías y de la aduana argentina, los dispositi
 
 ## Pruebas
 
-Son 149 pruebas: 70 en la página (Vitest), 14 de ellas para la demostración, y 79 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
+Son 186 pruebas: 94 en la página (Vitest), 15 de ellas para la demostración, y 92 en los servicios (JUnit). Los casos de la planilla del proyecto conservan su código, de `CP-001` a `CP-022`. `CP-013` ya no aplica porque el nombre del pasajero ahora lo entrega el sistema.
 
 ```powershell
 cd frontend; npm test
