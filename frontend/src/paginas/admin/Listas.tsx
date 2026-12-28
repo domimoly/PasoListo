@@ -101,7 +101,7 @@ export function Auditoria() {
   return (
     <Listado
       titulo="Auditoría" ruta="/admin/auditoria" columnas={AUDITORIA} id={(r) => r.id} buscar="Persona, acción, folio o IP"
-      resumen={() => 'Las últimas 200 acciones hechas en el sistema'}
+      resumen={(f) => `${contar(f.length, 'acción', 'acciones')}, ${contar(f.filter((r) => r.atencion).length, 'pide', 'piden')} atención`}
       filtros={[{ etiqueta: 'Rol', opciones: Object.values(ROLES), valor: rolDe }, { etiqueta: 'Nivel', opciones: ['Normal', 'Atención'], valor: nivelDe }]}
     />
   );

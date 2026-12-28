@@ -1,5 +1,6 @@
 package cl.pasolisto;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -21,6 +22,7 @@ import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDateTime;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -84,6 +86,21 @@ class NotificacionesTest {
         como(SUPERVISORA, post("/api/sag/alertas/" + id + "/resolver"), "{\"accion\":\"%s\"}".formatted("a".repeat(61))).andExpect(jsonPath("$.campos.accion").exists());
         como(SUPERVISORA, post("/api/sag/alertas/" + id + "/resolver"), "{\"accion\":\"Decomiso\"}").andExpect(jsonPath("$.estado", is("RESUELTA")));
         verify(buzon).enviar(eq("ms-documentos"), eq("/tramites/SAG-100001/retener"), any());
+    }
+
+    @Test
+    void lasNovedadesCambianConCadaAlertaYLoPendienteVaPrimero() throws Exception {
+        String antes = leer(como(SAG, get("/api/sag/alertas/novedades"), null), "$");
+        String resuelta = alerta("SAG-100003", "Miel");
+        String conUna = leer(como(SAG, get("/api/sag/alertas/novedades"), null), "$");
+        como(SAG, post("/api/sag/alertas/" + resuelta + "/resolver"), "{\"accion\":\"Presentó el certificado\"}").andExpect(status().isOk());
+        String conNinguna = leer(como(SAG, get("/api/sag/alertas/novedades"), null), "$");
+        assertThat(Set.of(antes, conUna, conNinguna)).hasSize(3);
+
+        String pendiente = alerta("SAG-100004", "Miel");
+        como(SAG, get("/api/sag/alertas"), null).andExpect(jsonPath("$[0].id", is(Integer.valueOf(pendiente))));
+        como(SAG, get("/api/sag/alertas?pagina=5"), null).andExpect(jsonPath("$", hasSize(0)));
+        como(SAG, post("/api/sag/alertas/" + pendiente + "/resolver"), "{\"accion\":\"Presentó el certificado\"}").andExpect(status().isOk());
     }
 
     @Test

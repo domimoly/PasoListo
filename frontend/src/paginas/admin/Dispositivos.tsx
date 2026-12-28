@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Aviso, { Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
+import Titulo from '../../componentes/Titulo';
 import type { Dispositivo } from '../../tipos';
 import { pedir } from '../../util/api';
 import { momento, PASOS } from '../../util/textos';
@@ -13,7 +14,7 @@ export default function Dispositivos() {
   const [paso, setPaso] = useState('');
   const [aviso, setAviso] = useState<{ bien: boolean; texto: string } | null>(null);
 
-  if (!datos) return <div className="px-6 py-8 lg:px-9"><h1 className="titulo">Dispositivos</h1><Espera error={error} reintentar={recargar} /></div>;
+  if (!datos) return <div className="px-6 py-8 lg:px-9"><Titulo>Dispositivos</Titulo><Espera error={error} reintentar={recargar} /></div>;
 
   const usar = (d: Dispositivo, accion: string) => pedir<Dispositivo>(`/admin/dispositivos/${d.id}/${accion}`, 'POST').then(
     (n) => { setDatos(datos.map((x) => (x.id === n.id ? n : x))); setAviso({ bien: true, texto: `${n.nombre} de ${n.paso} respondió en ${n.latencia} ms.` }); },
@@ -24,7 +25,7 @@ export default function Dispositivos() {
   return (
     <div className="flex flex-col gap-7 px-6 py-8 lg:px-9">
       <div>
-        <h1 className="titulo">Dispositivos</h1>
+        <Titulo>Dispositivos</Titulo>
         <p className="mt-3 text-lg text-gris">{datos.length - caidos} de {datos.length} en línea. Básculas, cámaras y lectores simulados.</p>
       </div>
       <label className="flex w-60 max-w-full flex-col gap-1.5 font-semibold">Paso

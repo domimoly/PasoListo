@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { KeyRound, Save } from 'lucide-react';
 import Aviso, { Datos, Espera } from '../componentes/Aviso';
 import Campo from '../componentes/Campo';
+import Titulo from '../componentes/Titulo';
 import type { Sesion, Usuario } from '../tipos';
 import { pedir } from '../util/api';
 import { useSesion } from '../util/sesion';
@@ -70,7 +71,7 @@ export default function Perfil() {
   if (datos.rol !== 'TURISTA') {
     return (
       <>
-        <h1 className="titulo">Mis datos</h1>
+        <Titulo>Mis datos</Titulo>
         <div className="mt-6 max-w-xl"><Datos filas={[['Nombre', datos.nombre], ...cuenta, ['Correo', datos.correo], ['Nacionalidad', datos.nacionalidad]]} /></div>
         <p className="mt-4 text-gris">Su institución administra estos datos.</p>
         <CambiarClave />
@@ -98,7 +99,7 @@ export default function Perfil() {
 
   return (
     <>
-      <h1 className="titulo">Mis datos</h1>
+      <Titulo>Mis datos</Titulo>
       <div className="mt-6 max-w-xl"><Datos filas={cuenta} /></div>
       <form onSubmit={enviar} noValidate className="mt-8 flex max-w-xl flex-col gap-6">
         <Campo etiqueta="Nombre completo" {...f.campo('nombre')} />

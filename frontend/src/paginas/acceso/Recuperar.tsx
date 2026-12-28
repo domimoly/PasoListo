@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import { pedir } from '../../util/api';
 import { useFormulario } from '../../util/useFormulario';
 import { documentoValido } from '../../util/validaciones';
@@ -38,7 +39,7 @@ export default function Recuperar() {
   if (listo) {
     return (
       <Portada>
-        <h1 className="titulo">Contraseña cambiada</h1>
+        <Titulo>Contraseña cambiada</Titulo>
         <p className="mt-4 text-lg text-gris">Ya puede entrar con su contraseña nueva.</p>
         <Link to="/" className="boton mt-7 min-h-14">Entrar <ArrowRight aria-hidden className="size-5" /></Link>
       </Portada>
@@ -47,7 +48,7 @@ export default function Recuperar() {
 
   return (
     <Portada volver>
-      <h1 className="titulo">Recuperar contraseña</h1>
+      <Titulo>Recuperar contraseña</Titulo>
       {!enviado ? (
         <form onSubmit={pedirCodigo} noValidate className="mt-7 flex flex-col gap-5">
           <Campo etiqueta="RUN o pasaporte" placeholder="12.345.678-5" {...f.campo('documento')} />

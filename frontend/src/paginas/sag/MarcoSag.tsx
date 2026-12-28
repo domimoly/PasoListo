@@ -3,13 +3,14 @@ import Marco from '../../componentes/Marco';
 import { useAlertas } from './useAlertas';
 
 export default function MarcoSag() {
-  const { datos } = useAlertas();
-  const nuevas = (datos ?? []).filter((a) => a.estado === 'ABIERTA').length;
+  const novedades = useAlertas();
+  const nuevas = novedades?.abiertas ?? 0;
   return (
     <>
       <p role="status" className="sr-only">{nuevas > 0 && (nuevas === 1 ? 'Hay una alerta nueva.' : `Hay ${nuevas} alertas nuevas.`)}</p>
       <Marco
         perfil="/sag/perfil"
+        contexto={novedades}
         enlaces={[
           { a: '/sag', texto: 'Declaraciones', icono: FileText, exacto: true },
           { a: '/sag/alertas', texto: 'Alertas', icono: TriangleAlert, punto: nuevas > 0 },

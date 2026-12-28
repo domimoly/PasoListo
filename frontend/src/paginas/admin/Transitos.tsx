@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Plus } from 'lucide-react';
 import Aviso, { Espera } from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
 import Estado, { nombreEstado } from '../../componentes/Estado';
 import type { Columna } from '../../componentes/Listado';
 import { Paginas, Tabla } from '../../componentes/Tabla';
+import Titulo from '../../componentes/Titulo';
 import type { DetalleTransito, EstadoTransito, Pagina, Transito } from '../../tipos';
 import { pedir } from '../../util/api';
 import { bajarExcel } from '../../util/excel';
@@ -83,6 +84,7 @@ export default function Transitos() {
   const [pagina, setPagina] = useState(0);
   const [elegido, setElegido] = useState<number | null>(null);
   const [creando, setCreando] = useState(false);
+  const panel = useRef<HTMLElement>(null);
 
   const filtros = new URLSearchParams(Object.entries({ paso, estado, texto: busqueda, pagina: String(pagina) }).filter(([, v]) => v));
   const { datos, error, recargar } = useDatos<Pagina<Transito>>(`/admin/transitos?${filtros}`, 20);
@@ -92,13 +94,19 @@ export default function Transitos() {
     return () => clearTimeout(espera);
   }, [texto]);
 
+  const elegir = (t: Transito) => {
+    setElegido(t.id);
+    // En pantallas angostas el detalle queda debajo de la lista
+    if (panel.current?.offsetLeft === 0) panel.current.scrollIntoView?.();
+  };
+
   const actual = elegido ?? datos?.filas[0]?.id ?? null;
 
   return (
     <div className="flex flex-1 flex-col xl:flex-row">
       <div className="flex min-w-0 flex-1 flex-col gap-6 px-6 py-8 lg:px-9">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="titulo">Tránsitos</h1>
+          <Titulo>Tránsitos</Titulo>
           <button type="button" className="boton" onClick={() => setCreando(true)}><Plus aria-hidden className="size-5" /> Registrar</button>
         </div>
         <div className="flex flex-wrap items-end gap-3">
@@ -116,7 +124,7 @@ export default function Transitos() {
         </div>
         {!datos ? <Espera error={error} reintentar={recargar} /> : (
           <>
-            <Tabla columnas={COLUMNAS} filas={datos.filas} id={(t) => t.id} elegida={actual ?? undefined} alElegir={(t) => setElegido(t.id)} vacio="No hay tránsitos con esa búsqueda." />
+            <Tabla columnas={COLUMNAS} filas={datos.filas} id={(t) => t.id} elegida={actual ?? undefined} alElegir={elegir} vacio="No hay tránsitos con esa búsqueda." />
             <Paginas pagina={datos.pagina} paginas={datos.paginas} ir={(n) => { setPagina(n); setElegido(null); }} texto={`${numero(datos.total)} tránsitos`} />
             <button type="button" className="boton-borde self-start" disabled={!datos.filas.length} onClick={() => bajarExcel('Tránsitos', datos.filas, EXCEL)}>
               <Download aria-hidden className="size-5" /> Bajar esta página en Excel
@@ -124,7 +132,7 @@ export default function Transitos() {
           </>
         )}
       </div>
-      <aside aria-label="Detalle del tránsito" className="bg-fondo px-6 py-8 lg:px-8 xl:w-96 2xl:w-[27rem]">
+      <aside ref={panel} aria-label="Detalle del tránsito" className="bg-fondo px-6 py-8 lg:px-8 xl:w-96 2xl:w-[27rem]">
         {actual ? <Detalle key={actual} id={actual} alCambiar={recargar} /> : <p className="text-gris">Elija un tránsito para ver su historial.</p>}
       </aside>
       {creando && <NuevoTransito cerrar={() => setCreando(false)} alCrear={(id) => { setCreando(false); setPagina(0); setElegido(id); recargar(); }} />}

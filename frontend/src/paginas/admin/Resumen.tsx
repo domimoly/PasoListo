@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Espera } from '../../componentes/Aviso';
 import Barras, { Reparto } from '../../componentes/Barras';
 import { nombreEstado } from '../../componentes/Estado';
+import Titulo from '../../componentes/Titulo';
 import type { Resumen as Datos } from '../../tipos';
 import { hora, numero, ROLES } from '../../util/textos';
 import { useDatos } from '../../util/useDatos';
@@ -22,7 +23,7 @@ function Cifra({ icono: Icono, valor, nombre, nota }: { icono: LucideIcon; valor
 
 export default function Resumen() {
   const { datos: r, error, recargar } = useDatos<Datos>('/admin/resumen', 30);
-  if (!r) return <div className="px-6 py-8 lg:px-9"><h1 className="titulo">Resumen</h1><Espera error={error} reintentar={recargar} /></div>;
+  if (!r) return <div className="px-6 py-8 lg:px-9"><Titulo>Resumen</Titulo><Espera error={error} reintentar={recargar} /></div>;
 
   const pendientes = [
     { a: 'alertas', icono: TriangleAlert, total: r.alertas, uno: 'alerta sin resolver', varios: 'alertas sin resolver' },
@@ -36,7 +37,7 @@ export default function Resumen() {
   return (
     <div className="flex flex-col gap-10 px-6 py-8 lg:px-9">
       <div>
-        <h1 className="titulo">Resumen</h1>
+        <Titulo>Resumen</Titulo>
         <p className="mt-3 text-lg text-gris first-letter:uppercase">{HOY.format(new Date())}. Se actualiza cada 30 segundos.</p>
       </div>
       <dl className="flex flex-wrap gap-6">

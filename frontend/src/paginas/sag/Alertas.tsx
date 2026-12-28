@@ -1,21 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, TriangleAlert } from 'lucide-react';
-import Aviso, { Espera } from '../../componentes/Aviso';
+import { useOutletContext } from 'react-router-dom';
+import Aviso, { CargarMas, Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
 import Icono from '../../componentes/Icono';
-import type { Alerta } from '../../tipos';
+import Titulo from '../../componentes/Titulo';
+import type { Alerta, Novedades } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
 import { momento } from '../../util/textos';
-import { useDatos } from '../../util/useDatos';
+import { usePartes } from '../../util/usePartes';
 
 const ACCIONES = ['Decomiso', 'Destrucción', 'Presentó el certificado'];
 
 export default function Alertas() {
-  const { datos, error, recargar } = useDatos<Alerta[]>('/sag/alertas', 2);
+  const { datos, error, hayMas, recargar, cargarMas } = usePartes<Alerta>('/sag/alertas', (a) => a.id);
+  const { abiertas, sinResolver, ultima } = useOutletContext<Novedades | null>() ?? {};
   const supervisor = useSesion().sesion?.supervisor;
   const [abierta, setAbierta] = useState<number | null>(null);
   const [fallo, setFallo] = useState('');
+  useEffect(() => { if (datos) recargar(); }, [abiertas, sinResolver, ultima]);
+
   if (!datos) return <Espera error={error} reintentar={recargar} />;
 
   const enviar = (ruta: string, cuerpo?: object) => pedir(`/sag/alertas/${ruta}`, 'POST', cuerpo).then(
@@ -26,7 +31,7 @@ export default function Alertas() {
   const orden = [...datos].sort((a, b) => Number(a.estado === 'RESUELTA') - Number(b.estado === 'RESUELTA'));
   return (
     <>
-      <h1 className="titulo">Alertas de riesgo</h1>
+      <Titulo>Alertas de riesgo</Titulo>
       {fallo && <div className="mt-5"><Aviso>{fallo}</Aviso></div>}
       <ul className="mt-7 border-t border-tinta">
         {orden.map((a) => (
@@ -59,6 +64,7 @@ export default function Alertas() {
         ))}
         {!orden.length && <li className="py-8 text-lg text-gris">No hay alertas.</li>}
       </ul>
+      {hayMas && <CargarMas error={error} alPedir={cargarMas} />}
     </>
   );
 }

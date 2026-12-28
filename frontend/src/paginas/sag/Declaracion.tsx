@@ -10,10 +10,8 @@ import { useDatos } from '../../util/useDatos';
 export default function Declaracion() {
   const { folio } = useParams();
   const ir = useNavigate();
-  const { datos, error, recargar } = useDatos<Tramite[]>('/sag/declaraciones');
-  if (!datos) return <Espera error={error} reintentar={recargar} />;
-  const t = datos.find((d) => d.folio === folio);
-  if (!t) return <Aviso>No encontramos la declaración {folio}.</Aviso>;
+  const { datos: t, error, recargar } = useDatos<Tramite>(`/sag/declaraciones/${folio}`);
+  if (!t) return <Espera error={error} reintentar={recargar} />;
   return (
     <div className="max-w-2xl">
       <Link to="/sag" className="enlace inline-block py-2">Declaraciones</Link>

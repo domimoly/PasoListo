@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Aviso, { Datos } from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import type { Control } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useFormulario } from '../../util/useFormulario';
@@ -27,7 +28,7 @@ export default function Notarial() {
   if (control) {
     return (
       <div className="max-w-2xl">
-        <h1 className="titulo">Permiso notarial</h1>
+        <Titulo>Permiso notarial</Titulo>
         <Resultado bien={control.aprobado} titulo={control.aprobado ? 'Permiso válido' : 'Permiso rechazado'}>
           <p className="mb-3 text-lg">{control.detalle}</p>
           <Datos filas={[['Menor', control.nombre], ['Documento', control.documento], ['Control', control.folio]]} />
@@ -39,7 +40,7 @@ export default function Notarial() {
 
   return (
     <form onSubmit={enviar} noValidate className="flex max-w-2xl flex-col gap-6">
-      <h1 className="titulo">Verificar permiso notarial</h1>
+      <Titulo>Verificar permiso notarial</Titulo>
       <Campo etiqueta="Folio del documento" inputMode="numeric" placeholder="48213" {...f.campo('folio')} />
       <Campo etiqueta="Nombre completo del menor" {...f.campo('menor')} />
       <div className="grid gap-6 sm:grid-cols-2">

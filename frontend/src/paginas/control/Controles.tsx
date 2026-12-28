@@ -4,6 +4,7 @@ import { Espera } from '../../componentes/Aviso';
 import { Marca } from '../../componentes/Estado';
 import Ficha from '../../componentes/Ficha';
 import Icono from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 import type { Control, Turno, Usuario } from '../../tipos';
 import { useSesion } from '../../util/sesion';
 import { documento, momento, numero } from '../../util/textos';
@@ -39,7 +40,7 @@ export default function Controles() {
   const { datos, error, recargar } = useDatos<Control[]>('/control');
   return (
     <>
-      <h1 className="titulo">¿Qué va a controlar?</h1>
+      <Titulo>¿Qué va a controlar?</Titulo>
       <MiTurno />
       <ul className="mt-8 border-t border-tinta">
         {TAREAS.map((t) => (

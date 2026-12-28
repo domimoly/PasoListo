@@ -1,55 +1,40 @@
 import { useState } from 'react';
 import { BadgeCheck, CalendarClock, FileText, History, IdCard, TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { Espera } from '../../componentes/Aviso';
+import { Link, useOutletContext } from 'react-router-dom';
+import { CargarMas, Espera } from '../../componentes/Aviso';
 import Estado, { Marca } from '../../componentes/Estado';
 import Ficha from '../../componentes/Ficha';
 import Icono, { dibujoTramite } from '../../componentes/Icono';
-import type { Alerta, Tramite, Usuario } from '../../tipos';
+import Titulo from '../../componentes/Titulo';
+import type { Novedades, Tramite, TurnoSag, Usuario } from '../../tipos';
 import { useSesion } from '../../util/sesion';
 import { corta, documento, momento, nombreTramite, numero } from '../../util/textos';
 import { useDatos } from '../../util/useDatos';
+import { usePartes } from '../../util/usePartes';
 
-function MiTurno({ declaraciones }: { declaraciones: Tramite[] }) {
+function MiTurno() {
   const { supervisor, documento: propio } = useSesion().sesion!;
-  const { datos: alertas } = useDatos<Alerta[]>('/sag/alertas');
+  const novedades = useOutletContext<Novedades | null>();
+  const { datos: turno } = useDatos<TurnoSag>('/sag/turno');
   const { datos: cuenta } = useDatos<Usuario>('/cuenta');
-  if (!alertas || !cuenta) return null;
-  const [ultima] = declaraciones;
+  if (!turno || !cuenta) return null;
   return (
     <Ficha datos={[
       { icono: BadgeCheck, nombre: 'Cargo', valor: supervisor ? 'Supervisor regional' : 'Inspector SAG' },
       { icono: IdCard, nombre: 'Documento', valor: documento(propio) },
-      { icono: FileText, nombre: 'Por revisar', valor: numero(declaraciones.filter((t) => t.estado === 'PENDIENTE').length) },
-      { icono: TriangleAlert, nombre: 'Alertas sin resolver', valor: numero(alertas.filter((a) => a.estado !== 'RESUELTA').length) },
-      { icono: CalendarClock, nombre: 'Última declaración', valor: ultima?.folio ?? 'Ninguna', nota: ultima && momento(ultima.creado) },
+      { icono: FileText, nombre: 'Por revisar', valor: numero(turno.porRevisar) },
+      { icono: TriangleAlert, nombre: 'Alertas sin resolver', valor: numero(novedades?.sinResolver ?? 0) },
+      { icono: CalendarClock, nombre: 'Última declaración', valor: turno.ultima ?? 'Ninguna', nota: turno.enviada ? momento(turno.enviada) : undefined },
       { icono: History, nombre: 'Último acceso', valor: cuenta.accesoAnterior ? momento(cuenta.accesoAnterior) : 'Primera vez' },
     ]} />
   );
 }
 
-export default function Declaraciones() {
-  const { datos, error, recargar } = useDatos<Tramite[]>('/sag/declaraciones');
-  const [pendientes, setPendientes] = useState(true);
-  if (!datos) return <Espera error={error} reintentar={recargar} />;
-  const lista = datos.filter((t) => (t.estado === 'PENDIENTE') === pendientes);
+function Lista({ pendientes }: { pendientes: boolean }) {
+  const { datos: lista, error, hayMas, recargar, cargarMas } = usePartes<Tramite>(`/sag/declaraciones?revisadas=${!pendientes}`, (t) => t.folio);
+  if (!lista) return <Espera error={error} reintentar={recargar} />;
   return (
     <>
-      <h1 className="titulo">Declaraciones juradas</h1>
-      <MiTurno declaraciones={datos} />
-      <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
-        {[true, false].map((valor) => (
-          <button
-            key={String(valor)}
-            type="button"
-            aria-pressed={pendientes === valor}
-            onClick={() => setPendientes(valor)}
-            className="border-b-3 border-transparent py-3 text-lg text-gris aria-pressed:border-rojo aria-pressed:font-bold aria-pressed:text-tinta"
-          >
-            {valor ? 'Por revisar' : 'Revisadas'}
-          </button>
-        ))}
-      </div>
       <ul>
         {lista.map((t) => (
           <li key={t.folio} className="border-b border-linea">
@@ -68,6 +53,31 @@ export default function Declaraciones() {
         ))}
         {!lista.length && <li className="py-8 text-lg text-gris">{pendientes ? 'No hay declaraciones por revisar.' : 'Todavía no hay declaraciones revisadas.'}</li>}
       </ul>
+      {hayMas && <CargarMas error={error} alPedir={cargarMas} />}
+    </>
+  );
+}
+
+export default function Declaraciones() {
+  const [pendientes, setPendientes] = useState(true);
+  return (
+    <>
+      <Titulo>Declaraciones juradas</Titulo>
+      <MiTurno />
+      <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
+        {[true, false].map((valor) => (
+          <button
+            key={String(valor)}
+            type="button"
+            aria-pressed={pendientes === valor}
+            onClick={() => setPendientes(valor)}
+            className="border-b-3 border-transparent py-3 text-lg text-gris aria-pressed:border-rojo aria-pressed:font-bold aria-pressed:text-tinta"
+          >
+            {valor ? 'Por revisar' : 'Revisadas'}
+          </button>
+        ))}
+      </div>
+      <Lista key={String(pendientes)} pendientes={pendientes} />
     </>
   );
 }

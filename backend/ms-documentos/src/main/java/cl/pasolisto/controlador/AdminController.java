@@ -7,6 +7,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -17,12 +18,12 @@ public class AdminController {
     private final TramiteService tramites;
 
     @GetMapping("/vehiculos")
-    List<Tramite> vehiculos() {
-        return tramites.enviados(TipoTramite.VEHICULO);
+    List<Tramite> vehiculos(@RequestParam(defaultValue = "0") int pagina) {
+        return tramites.enviados(TipoTramite.VEHICULO, pagina);
     }
 
     @GetMapping("/declaraciones")
-    List<Tramite> declaraciones() {
-        return tramites.enviados(TipoTramite.SAG);
+    List<Tramite> declaraciones(@RequestParam(defaultValue = "0") int pagina) {
+        return tramites.enviados(TipoTramite.SAG, pagina);
     }
 }

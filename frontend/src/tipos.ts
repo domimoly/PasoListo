@@ -111,6 +111,10 @@ export type Hallado = {
   revisiones: { nombre: string; bien: boolean; detalle: string }[];
   transito: DetalleTransito | null;
 };
+export type Novedades = { abiertas: number; sinResolver: number; ultima: number };
+
+export type TurnoSag = { porRevisar: number; ultima: string | null; enviada: string | null };
+
 export type Correo = { id: number; para: string; asunto: string; texto: string; enlace: string | null; fecha: string };
 export type Pagina<T> = { filas: T[]; total: number; pagina: number; paginas: number };
 export type Punto = { etiqueta: string; total: number };

@@ -8,6 +8,7 @@ import cl.pasolisto.comun.Cruce;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.EstadoTransito;
 import cl.pasolisto.comun.Opciones;
+import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Controles;
@@ -35,8 +36,8 @@ public class ControlService {
     private final Vehiculos vehiculos;
     private final Auditor auditor;
 
-    public List<Control> ultimos() {
-        return controles.findTop200ByOrderByFechaDesc();
+    public List<Control> ultimos(int pagina) {
+        return controles.findByOrderByFechaDescIdDesc(Partes.de(pagina));
     }
 
     public List<Control> delFuncionario(Pase funcionario) {

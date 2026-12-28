@@ -3,6 +3,7 @@ import { dia, documento, momento, nombreTramite } from '../util/textos';
 import { Datos } from './Aviso';
 import Estado from './Estado';
 import Icono, { dibujoTramite } from './Icono';
+import Titulo from './Titulo';
 
 const QUIEN = { VEHICULO: 'Conductor', SAG: 'Pasajero', MENOR: 'Adulto responsable' };
 
@@ -30,7 +31,7 @@ export function Encabezado({ t }: { t: Tramite }) {
     <div className="mt-3 flex items-start gap-4">
       <Icono de={dibujoTramite(t)} />
       <div>
-        <h1 className="titulo">{nombreTramite(t)}</h1>
+        <Titulo>{nombreTramite(t)}</Titulo>
         <p className="mt-3 text-xl"><Estado valor={t.estado} /> <span className="text-gris">{t.folio}</span></p>
       </div>
     </div>

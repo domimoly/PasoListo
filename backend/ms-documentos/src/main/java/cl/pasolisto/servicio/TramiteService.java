@@ -5,21 +5,25 @@ import cl.pasolisto.comun.Cruce;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.EstadoTransito;
 import cl.pasolisto.comun.Opciones;
+import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
 import cl.pasolisto.dto.Solicitudes;
+import cl.pasolisto.dto.Turno;
 import cl.pasolisto.modelo.EstadoTramite;
 import cl.pasolisto.modelo.TipoTramite;
 import cl.pasolisto.modelo.Tramite;
 import cl.pasolisto.repositorio.TramiteRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
@@ -41,8 +45,27 @@ public class TramiteService {
         return tramites.findByDocumentoOrderByCreadoDesc(usuario.documento());
     }
 
-    public List<Tramite> enviados(TipoTramite tipo) {
-        return tramites.findByTipoAndEstadoNotOrderByCreadoDesc(tipo, EstadoTramite.BORRADOR);
+    public List<Tramite> enviados(TipoTramite tipo, int pagina) {
+        return lista(tipo, EnumSet.complementOf(EnumSet.of(EstadoTramite.BORRADOR)), pagina);
+    }
+
+    public List<Tramite> declaraciones(boolean revisadas, int pagina) {
+        return lista(TipoTramite.SAG, revisadas ? EnumSet.of(EstadoTramite.APROBADO, EstadoTramite.RECHAZADO) : EnumSet.of(EstadoTramite.PENDIENTE), pagina);
+    }
+
+    public Tramite declaracion(String folio) {
+        Tramite t = buscar(folio);
+        if (t.getTipo() != TipoTramite.SAG) throw ErrorApi.noExiste("No encontramos la declaración " + folio + ".");
+        return t;
+    }
+
+    public Turno turnoSag() {
+        Tramite ultima = tramites.findFirstByTipoAndEstadoNotOrderByCreadoDescIdDesc(TipoTramite.SAG, EstadoTramite.BORRADOR).orElseGet(Tramite::new);
+        return new Turno(pendientes(TipoTramite.SAG), ultima.getFolio(), ultima.getFolio() == null ? null : ultima.getCreado());
+    }
+
+    private List<Tramite> lista(TipoTramite tipo, Set<EstadoTramite> estados, int pagina) {
+        return tramites.findByTipoAndEstadoInOrderByCreadoDescIdDesc(tipo, estados, Partes.de(pagina));
     }
 
     @Transactional

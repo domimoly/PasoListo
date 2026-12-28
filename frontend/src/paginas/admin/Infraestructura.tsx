@@ -2,6 +2,7 @@ import { Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
 import type { Columna } from '../../componentes/Listado';
 import { Tabla } from '../../componentes/Tabla';
+import Titulo from '../../componentes/Titulo';
 import type { Infraestructura as Datos } from '../../tipos';
 import { numero } from '../../util/textos';
 import { useDatos } from '../../util/useDatos';
@@ -35,13 +36,13 @@ const COLUMNAS: Columna<Servicio>[] = [
 
 export default function Infraestructura() {
   const { datos: d, error, recargar } = useDatos<Datos>('/admin/infraestructura', 5);
-  if (!d) return <div className="px-6 py-8 lg:px-9"><h1 className="titulo">Infraestructura</h1><Espera error={error} reintentar={recargar} /></div>;
+  if (!d) return <div className="px-6 py-8 lg:px-9"><Titulo>Infraestructura</Titulo><Espera error={error} reintentar={recargar} /></div>;
 
   const vivos = d.servicios.filter((s) => s.estado).length;
   return (
     <div className="flex flex-col gap-10 px-6 py-8 lg:px-9">
       <div>
-        <h1 className="titulo">Infraestructura</h1>
+        <Titulo>Infraestructura</Titulo>
         <p className="mt-3 text-lg text-gris">{vivos} de {d.servicios.length} microservicios en línea. Se mide cada 5 segundos.</p>
       </div>
       <div className="flex flex-wrap gap-x-10 gap-y-8">

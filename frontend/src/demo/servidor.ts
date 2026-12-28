@@ -1,4 +1,5 @@
 import { cerrarSesion } from '../util/api';
+import { PARTE } from '../util/usePartes';
 import { base, invalido, limpiar, noExiste, type Cuenta } from './base';
 import * as cruces from './cruces';
 import * as cuentas from './cuentas';
@@ -7,6 +8,11 @@ import { infraestructura, reporte, resumen } from './informes';
 import * as tramites from './tramites';
 
 type Pedido = { quien: Cuenta; clave: string; id: number; datos: any; filtros: URLSearchParams };
+
+function parte<T>(lista: T[], { filtros }: Pedido) {
+  const desde = Number(filtros.get('pagina') ?? 0) * PARTE;
+  return lista.slice(desde, desde + PARTE);
+}
 
 const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /acceso/pruebas': cuentas.pruebas,
@@ -39,21 +45,24 @@ const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /control/transitos': cruces.enInspeccion,
   'POST /control/transitos/:': (p) => cruces.cambiarTransito(p.quien, p.id, p.datos.estado),
 
-  'GET /sag/declaraciones': () => tramites.enviados('SAG'),
+  'GET /sag/turno': tramites.turnoSag,
+  'GET /sag/declaraciones': (p) => parte(tramites.declaraciones(p.filtros.get('revisadas') === 'true'), p),
+  'GET /sag/declaraciones/:': (p) => tramites.declaracion(p.clave),
   'POST /sag/declaraciones/:': (p) => tramites.decidir(p.quien, p.clave, p.datos),
-  'GET /sag/alertas': () => base.alertas,
+  'GET /sag/alertas': (p) => parte(tramites.alertas(), p),
+  'GET /sag/alertas/novedades': tramites.novedades,
   'POST /sag/alertas/:/resolver': (p) => tramites.resolverAlerta(p.quien, p.id, p.datos.accion),
   'POST /sag/alertas/:/escalar': (p) => tramites.escalarAlerta(p.quien, p.id),
 
   'GET /admin/resumen': resumen,
   'GET /admin/reportes': (p) => reporte(p.filtros),
   'GET /admin/infraestructura': infraestructura,
-  'GET /admin/auditoria': () => base.registros.slice(0, 200),
-  'GET /admin/personas': () => base.controles.slice(0, 200),
-  'GET /admin/vehiculos': () => tramites.enviados('VEHICULO'),
-  'GET /admin/declaraciones': () => tramites.enviados('SAG'),
-  'GET /admin/alertas': () => base.alertas,
-  'GET /admin/usuarios': cuentas.usuarios,
+  'GET /admin/auditoria': (p) => parte(base.registros, p),
+  'GET /admin/personas': (p) => parte(base.controles, p),
+  'GET /admin/vehiculos': (p) => parte(tramites.enviados('VEHICULO'), p),
+  'GET /admin/declaraciones': (p) => parte(tramites.enviados('SAG'), p),
+  'GET /admin/alertas': (p) => parte(tramites.alertas(), p),
+  'GET /admin/usuarios': (p) => parte(cuentas.usuarios(), p),
   'POST /admin/usuarios': (p) => cuentas.crear(p.quien, p.datos),
   'POST /admin/usuarios/:/activo': (p) => cuentas.activar(p.quien, p.id, p.datos.activo),
   'GET /admin/dispositivos': () => base.dispositivos,
