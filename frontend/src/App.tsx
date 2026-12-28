@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Baby, CircleHelp, FilePlus, Files, House, IdCard, Mail, ScanLine, Stamp } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Inactividad from './componentes/Inactividad';
 import Marco from './componentes/Marco';
 import Consultar from './paginas/acceso/Consultar';
 import CrearCuenta from './paginas/acceso/CrearCuenta';
@@ -32,7 +33,7 @@ const Admin = lazy(() => import('./paginas/admin'));
 
 function Solo({ rol, children }: { rol: Rol; children: ReactNode }) {
   const { sesion } = useSesion();
-  if (!sesion) return <Navigate to="/" replace />;
+  if (!sesion) return <Navigate to={rol === 'TURISTA' ? '/' : '/funcionarios'} replace />;
   return sesion.rol === rol ? children : <Navigate to={INICIO[sesion.rol]} replace />;
 }
 
@@ -52,7 +53,7 @@ const CONTROL = [
   { a: '/control/ayuda', texto: 'Ayuda', icono: CircleHelp },
 ];
 
-export default function App() {
+function Rutas() {
   const { sesion } = useSesion();
   return (
     <Routes>
@@ -98,5 +99,15 @@ export default function App() {
       <Route path="/admin/*" element={<Solo rol="ADMIN"><Suspense fallback={null}><Admin /></Suspense></Solo>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+  );
+}
+
+export default function App() {
+  const { sesion } = useSesion();
+  return (
+    <>
+      <Rutas />
+      {sesion && <Inactividad key={sesion.token} minutos={sesion.rol === 'TURISTA' ? 30 : 15} />}
+    </>
   );
 }

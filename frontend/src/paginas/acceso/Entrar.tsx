@@ -16,7 +16,7 @@ type Respuesta = Sesion & { pideCodigo: boolean; codigoDemo: string | null };
 type Prueba = { nombre: string; documento: string; clave: string; funcionario: boolean };
 
 export default function Entrar({ funcionario = false }: { funcionario?: boolean }) {
-  const { entrar } = useSesion();
+  const { aviso, entrar } = useSesion();
   const ir = useNavigate();
   const { datos: pruebas } = useDatos<Prueba[]>('/acceso/pruebas');
   const [pideCodigo, setPideCodigo] = useState(false);
@@ -62,6 +62,7 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
   return (
     <Portada>
       <h1 className="titulo">Entrar</h1>
+      {aviso && <div className="mt-5"><Aviso tono="azul">{aviso}</Aviso></div>}
       <div role="group" aria-label="Tipo de cuenta" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {[false, true].map((valor) => (
           <button
