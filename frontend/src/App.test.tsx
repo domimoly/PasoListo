@@ -431,6 +431,20 @@ describe('Permisos y accesibilidad', () => {
     expect(document.documentElement.classList.contains('contraste')).toBe(false);
   });
 
+  test('para cambiar el correo pide la contraseña', async () => {
+    responder({ '/cuenta': { nombre: 'Camila Soto Rojas', documento: '44444444-4', correo: 'camila@ejemplo.cl', nacionalidad: 'Chile', rol: 'TURISTA', accesoAnterior: null, creado: '2026-12-01T10:00:00' } });
+    abrir('/perfil', 'TURISTA');
+    await screen.findByDisplayValue('camila@ejemplo.cl');
+    expect(screen.queryByLabelText('Confirme con su contraseña')).toBeNull();
+    await llenar({ Correo: 'otro@ejemplo.cl' });
+    await boton('Guardar');
+    expect(screen.getByText('Escriba su contraseña actual.')).toBeTruthy();
+    expect(envios()).toHaveLength(0);
+    await llenar({ 'Confirme con su contraseña': 'transito2026' });
+    await boton('Guardar');
+    expect(envios()[0]).toMatchObject(['/cuenta', 'PUT', { correo: 'otro@ejemplo.cl', clave: 'transito2026' }]);
+  });
+
   test('Mis trámites muestra los datos de la cuenta', async () => {
     responder({ '/pasajero/tramites': [{ folio: 'VH-482910', tipo: 'VEHICULO', estado: 'PENDIENTE', patente: 'KJWP32', paso: 'Chacalluta', cruce: 'Salida del país', fecha: '2099-01-05', creado: '2026-12-01T10:00:00' }] });
     abrir('/tramites', 'TURISTA');

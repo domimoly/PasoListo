@@ -65,6 +65,7 @@ public final class Acceso {
     public record Perfil(
             @NotBlank(message = "Escriba su nombre completo.") @Size(min = 5, max = 100, message = "El nombre debe tener al menos 5 letras.") String nombre,
             @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") @Size(max = 100, message = LARGO_CORREO) String correo,
-            @NotBlank(message = "Elija su nacionalidad.") String nacionalidad) {
+            @NotBlank(message = "Elija su nacionalidad.") String nacionalidad,
+            @Size(max = 100, message = "La contraseña no es correcta.") String clave) {
     }
 }

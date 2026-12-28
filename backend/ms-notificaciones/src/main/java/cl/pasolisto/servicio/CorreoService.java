@@ -26,7 +26,7 @@ public class CorreoService {
     public void entregar(Mensaje m) {
         Correo c = new Correo();
         c.setDestino(m.destino());
-        c.setPara(direccion(m.destino()));
+        c.setPara(m.correo() == null ? direccion(m.destino()) : m.correo());
         c.setAsunto(m.asunto());
         c.setTexto(m.texto());
         c.setEnlace(m.enlace());

@@ -56,7 +56,7 @@ public class AlertaService {
         a.setPaso(r.paso());
         a.setCreada(r.fecha());
         alertas.save(a);
-        correos.entregar(new Mensaje(Mensaje.CASILLA_SAG, "Alerta: " + a.getTitulo(), a.getDetalle() + " Folio " + a.getFolio() + ", " + a.getPaso() + ".",
+        correos.entregar(new Mensaje(Mensaje.CASILLA_SAG, null, "Alerta: " + a.getTitulo(), a.getDetalle() + " Folio " + a.getFolio() + ", " + a.getPaso() + ".",
                 "/sag/alertas", r.fecha()));
     }
 

@@ -50,11 +50,11 @@ export default function Perfil() {
   const { sesion, entrar } = useSesion();
   const { datos, error, recargar } = useDatos<Usuario>('/cuenta');
   const [guardado, setGuardado] = useState(false);
-  const f = useFormulario({ nombre: '', correo: '', nacionalidad: '' });
+  const f = useFormulario({ nombre: '', correo: '', nacionalidad: '', clave: '' });
   const { setDatos } = f;
 
   useEffect(() => {
-    if (datos) setDatos({ nombre: datos.nombre, correo: datos.correo, nacionalidad: datos.nacionalidad });
+    if (datos) setDatos({ nombre: datos.nombre, correo: datos.correo, nacionalidad: datos.nacionalidad, clave: '' });
   }, [datos, setDatos]);
 
   if (!datos) return <Espera error={error} reintentar={recargar} />;
@@ -78,6 +78,8 @@ export default function Perfil() {
     );
   }
 
+  const otroCorreo = f.datos.correo.trim().toLowerCase() !== datos.correo.toLowerCase();
+
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     setGuardado(false);
@@ -85,10 +87,12 @@ export default function Perfil() {
       nombre: nombreValido(f.datos.nombre) ? '' : 'Escriba su nombre completo, sin números.',
       correo: /^\S+@\S+\.\S+$/.test(f.datos.correo) ? '' : 'El correo no es válido. Ejemplo: nombre@correo.cl',
       nacionalidad: f.datos.nacionalidad ? '' : 'Elija su nacionalidad.',
+      clave: otroCorreo && !f.datos.clave ? 'Escriba su contraseña actual.' : '',
     }, async () => {
       const u = await pedir<Usuario>('/cuenta', 'PUT', f.datos);
       if (sesion) entrar({ ...sesion, nombre: u.nombre, nacionalidad: u.nacionalidad });
       setGuardado(true);
+      recargar();
     });
   };
 
@@ -99,6 +103,7 @@ export default function Perfil() {
       <form onSubmit={enviar} noValidate className="mt-8 flex max-w-xl flex-col gap-6">
         <Campo etiqueta="Nombre completo" {...f.campo('nombre')} />
         <Campo etiqueta="Correo" type="email" {...f.campo('correo')} />
+        {otroCorreo && <Campo etiqueta="Confirme con su contraseña" type="password" autoComplete="current-password" ayuda="La pedimos para cambiar el correo" {...f.campo('clave')} />}
         <Campo etiqueta="Nacionalidad" opciones={PAISES} {...f.campo('nacionalidad')} />
         {f.aviso && <Aviso>{f.aviso}</Aviso>}
         {guardado && <Aviso tono="ok">Sus datos quedaron guardados.</Aviso>}

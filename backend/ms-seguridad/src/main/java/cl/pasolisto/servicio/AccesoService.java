@@ -166,21 +166,36 @@ public class AccesoService {
     }
 
     public Acceso.Sesion cambiarClave(Usuario usuario, Acceso.CambioClave datos) {
-        if (!encoder.matches(datos.actual(), usuario.getClave())) {
-            throw ErrorApi.campos(Map.of("actual", "La contraseña actual no es correcta."));
-        }
+        exigirClave(usuario, "actual", datos.actual());
         guardarClave(usuario, datos.clave());
         return sesion(usuario);
     }
 
+    @Transactional
     public Usuario editar(Usuario usuario, Acceso.Perfil datos) {
         exigirNombre(datos.nombre());
         exigirPais(datos.nacionalidad());
+        String correo = datos.correo().trim();
+        String anterior = usuario.getCorreo();
+        if (!correo.equalsIgnoreCase(anterior)) {
+            exigirClave(usuario, "clave", datos.clave());
+            buzon.enviar("ms-notificaciones", "/correos", Mensaje.al(anterior, usuario.getDocumento(), "Cambió su correo",
+                    "Desde ahora le escribiremos a " + correo + ". Si no fue usted, cambie su contraseña."));
+        }
         usuario.setNombre(datos.nombre().trim());
-        usuario.setCorreo(datos.correo().trim());
+        usuario.setCorreo(correo);
         usuario.setNacionalidad(datos.nacionalidad());
         auditor.anotar(usuario.pase(), "Editó su perfil", "");
         return usuarios.save(usuario);
+    }
+
+    private void exigirClave(Usuario usuario, String campo, String clave) {
+        if (bloqueo.activo(usuario.getDocumento())) throw demasiados(5);
+        if (Validador.vacio(clave)) throw ErrorApi.campos(Map.of(campo, "Escriba su contraseña actual."));
+        if (!encoder.matches(clave, usuario.getClave())) {
+            bloqueo.anotar(usuario.getDocumento());
+            throw ErrorApi.campos(Map.of(campo, "La contraseña actual no es correcta."));
+        }
     }
 
     private void guardarClave(Usuario u, String clave) {
