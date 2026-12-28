@@ -1,8 +1,10 @@
 package cl.pasolisto.controlador;
 
+import cl.pasolisto.comun.Carta;
 import cl.pasolisto.comun.Mensaje;
 import cl.pasolisto.dto.Riesgo;
 import cl.pasolisto.servicio.AlertaService;
+import cl.pasolisto.servicio.Cartero;
 import cl.pasolisto.servicio.CorreoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,10 +24,16 @@ public class InternoController {
 
     private final AlertaService alertas;
     private final CorreoService correos;
+    private final Cartero cartero;
 
     @PostMapping("/correos")
     void correo(@RequestBody Mensaje mensaje) {
         correos.entregar(mensaje);
+    }
+
+    @PostMapping("/cartas")
+    void carta(@RequestBody Carta carta) {
+        cartero.enviar(carta);
     }
 
     @PostMapping("/alertas")

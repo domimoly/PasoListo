@@ -20,7 +20,7 @@ export default function Mensajes() {
       <h1 className="titulo">Mensajes</h1>
       {!datos ? <Espera error={error} reintentar={recargar} /> : (
         <>
-          <p className="mt-3 text-lg text-gris">{datos.length ? `Copia de los correos enviados a ${datos[0].para}` : 'Todavía no tiene mensajes.'}</p>
+          <p className="mt-3 text-lg text-gris">{datos.length ? 'Copia de los correos que le enviamos' : 'Todavía no tiene mensajes.'}</p>
           <ul className="mt-7 border-t border-tinta">
             {datos.map((c) => (
               <li key={c.id} className="flex gap-4 border-b border-linea py-4.5">

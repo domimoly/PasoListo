@@ -47,7 +47,9 @@ describe('Cuentas de la demostración', () => {
 
   test('una cuenta nueva puede cambiar su contraseña y nunca la muestra', () => {
     const datos = { documento: '12.345.678-5', nombre: 'Persona Nueva', correo: 'nueva@ejemplo.cl', nacionalidad: 'Chile', nacimiento: '1995-01-01', clave: 'primera123' };
-    const { token } = enviar<any>('', '/acceso/registro', datos);
+    const { codigoDemo } = enviar<any>('', '/acceso/registro', datos);
+    expect(() => enviar('', '/acceso/registro', { ...datos, correo: 'otro@ejemplo.cl', codigo: codigoDemo })).toThrow('Revise los datos marcados.');
+    const { token } = enviar<any>('', '/acceso/registro', { ...datos, codigo: codigoDemo });
     enviar(token, '/cuenta/clave', { actual: 'primera123', clave: 'segunda123' }, 'PUT');
     expect(entrar('12345678-5', 'segunda123').nombre).toBe('Persona Nueva');
     expect(ver(token, '/cuenta')).not.toHaveProperty('clave');

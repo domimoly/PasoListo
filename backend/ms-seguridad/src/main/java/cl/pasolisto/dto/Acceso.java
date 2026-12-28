@@ -37,7 +37,8 @@ public final class Acceso {
             @NotBlank(message = "Escriba su correo.") @Email(message = "El correo no es válido. Ejemplo: nombre@correo.cl") @Size(max = 100, message = LARGO_CORREO) String correo,
             @NotBlank(message = "Elija su nacionalidad.") String nacionalidad,
             @NotNull(message = "Elija su fecha de nacimiento.") @Past(message = "La fecha de nacimiento no puede ser futura.") LocalDate nacimiento,
-            @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave) {
+            @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave,
+            @Size(max = 10, message = LARGO_CODIGO) String codigo) {
     }
 
     public record Recuperar(

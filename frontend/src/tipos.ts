@@ -4,6 +4,8 @@ export type EstadoTransito = 'EN_TRANSITO' | 'INSPECCION' | 'APROBADO' | 'RECHAZ
 
 export type Sesion = { token: string; nombre: string; documento: string; nacionalidad: string; rol: Rol; supervisor: boolean };
 
+export type PideCodigo = Sesion & { pideCodigo: boolean; codigoDemo: string | null };
+
 export type Usuario = {
   id: number;
   documento: string;

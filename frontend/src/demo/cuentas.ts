@@ -62,10 +62,13 @@ export function entrar(d: Entrada) {
 
 export const salir = (cuenta?: Cuenta) => cuenta && anotar(cuenta, 'Cerró su sesión');
 
-type Registro = Pick<Cuenta, 'documento' | 'nombre' | 'correo' | 'nacionalidad' | 'nacimiento' | 'clave'>;
+type Registro = Pick<Cuenta, 'documento' | 'nombre' | 'correo' | 'nacionalidad' | 'nacimiento' | 'clave'> & { codigo?: string };
 
 export function registrar(d: Registro) {
   if (buscar(d.documento)) throw campos({ documento: 'Ya existe una cuenta con este documento.' });
+  const llave = `${limpiar(d.documento)} ${d.correo.trim().toLowerCase()}`;
+  if (!d.codigo) return { pideCodigo: true, codigoDemo: crearCodigo('registro', llave) };
+  usarCodigo('registro', llave, d.codigo);
   const cuenta: Cuenta = {
     id: nuevoId(), documento: limpiar(d.documento), nombre: d.nombre.trim(), correo: d.correo.trim(), nacionalidad: d.nacionalidad, nacimiento: d.nacimiento,
     clave: d.clave, rol: 'TURISTA', supervisor: false, activo: true, paso: null, accesoAnterior: null, creado: ahora(),

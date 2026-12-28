@@ -1,5 +1,6 @@
 package cl.pasolisto;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
@@ -80,9 +81,15 @@ class SeguridadTest {
         return como(null, post("/api/acceso/entrar"), entrada(documento, clave, funcionario, codigo));
     }
 
+    private ResultActions registro(String documento, String nacimiento, String correo, String codigo) throws Exception {
+        return como(null, post("/api/acceso/registro"), ("{\"documento\":\"%s\",\"nombre\":\"Cuenta Temporal\",\"correo\":\"%s\",\"nacionalidad\":\"Otro\","
+                + "\"clave\":\"clave12345\",\"nacimiento\":\"%s\",\"codigo\":\"%s\"}").formatted(documento, correo, nacimiento, codigo));
+    }
+
     private ResultActions registrar(String documento, String nacimiento) throws Exception {
-        return como(null, post("/api/acceso/registro"), ("{\"documento\":\"%s\",\"nombre\":\"Cuenta Temporal\",\"correo\":\"t@ejemplo.cl\",\"nacionalidad\":\"Otro\","
-                + "\"clave\":\"clave12345\",\"nacimiento\":\"%s\"}").formatted(documento, nacimiento));
+        ResultActions primero = registro(documento, nacimiento, "t@ejemplo.cl", "");
+        if (primero.andReturn().getResponse().getStatus() != 200) return primero;
+        return registro(documento, nacimiento, "t@ejemplo.cl", leer(primero, "$.codigoDemo"));
     }
 
     private ResultActions pase(String sesion) throws Exception {
@@ -149,6 +156,15 @@ class SeguridadTest {
         registrar("12.345.678-5", "1995-03-02").andExpect(status().isCreated()).andExpect(jsonPath("$.rol", is("TURISTA")));
         registrar("12.345.678-5", "1995-03-02").andExpect(jsonPath("$.campos.documento", containsString("Ya existe")));
         verify(buzon).enviar(eq("ms-notificaciones"), eq("/correos"), argThat(m -> ((Mensaje) m).destino().equals("12345678-5")));
+    }
+
+    @Test
+    void laCuentaSeCreaSoloConElCodigoQueLlegoAEseCorreo() throws Exception {
+        String codigo = leer(registro("PRUEBA07", "1990-01-01", "mio@ejemplo.cl", "").andExpect(status().isOk()).andExpect(jsonPath("$.token").isEmpty()), "$.codigoDemo");
+        assertThat(usuarios.existsByDocumento("PRUEBA07")).isFalse();
+        registro("PRUEBA07", "1990-01-01", "ajeno@ejemplo.cl", codigo).andExpect(jsonPath("$.campos.codigo").exists());
+        registro("PRUEBA08", "1990-01-01", "mio@ejemplo.cl", codigo).andExpect(jsonPath("$.campos.codigo").exists());
+        registro("PRUEBA07", "1990-01-01", "mio@ejemplo.cl", codigo).andExpect(status().isCreated()).andExpect(jsonPath("$.token").isNotEmpty());
     }
 
     @Test

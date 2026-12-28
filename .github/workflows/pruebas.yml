@@ -27,6 +27,40 @@ jobs:
           cache: maven
       - run: ./mvnw -B test
 
+  mysql:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: solo-para-esta-prueba
+          MYSQL_USER: pasolisto
+          MYSQL_PASSWORD: solo-para-esta-prueba
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -upasolisto -psolo-para-esta-prueba"
+          --health-interval 5s
+          --health-retries 30
+    env:
+      TZ: America/Santiago
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/${app.base}?createDatabaseIfNotExist=true&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: pasolisto
+      SPRING_DATASOURCE_PASSWORD: solo-para-esta-prueba
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Permisos del usuario, los mismos que usa Docker
+        run: mysql -h 127.0.0.1 -uroot -psolo-para-esta-prueba < ../mysql/permisos.sql
+      - run: ./mvnw -B test
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

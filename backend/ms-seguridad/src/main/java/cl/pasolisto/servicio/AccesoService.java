@@ -2,6 +2,7 @@ package cl.pasolisto.servicio;
 
 import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Buzon;
+import cl.pasolisto.comun.Carta;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
@@ -20,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +76,8 @@ public class AccesoService {
         if (usuario.getRol() == Rol.ADMIN) {
             if (Validador.vacio(datos.codigo())) {
                 String codigo = codigos.crear("entrar", documento).orElseThrow(() -> demasiados(15));
-                return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
+                mandarCodigo(usuario.getCorreo(), codigo);
+                return pideCodigo(codigo);
             }
             if (!codigos.usar("entrar", documento, datos.codigo().trim())) {
                 auditor.avisar(usuario.pase(), "Falló al entrar", "Código incorrecto");
@@ -102,10 +105,20 @@ public class AccesoService {
         if (usuarios.existsByDocumento(documento)) {
             throw ErrorApi.campos(Map.of("documento", "Ya existe una cuenta con este documento."));
         }
+        String correo = datos.correo().trim();
+        String llave = documento + " " + correo.toLowerCase(Locale.ROOT);
+        if (Validador.vacio(datos.codigo())) {
+            String codigo = codigos.crear("registro", llave).orElseThrow(() -> demasiados(15));
+            mandarCodigo(correo, codigo);
+            return pideCodigo(codigo);
+        }
+        if (!codigos.usar("registro", llave, datos.codigo().trim())) {
+            throw ErrorApi.campos(Map.of("codigo", "El código no es correcto o ya venció."));
+        }
         Usuario u = new Usuario();
         u.setDocumento(documento);
         u.setNombre(datos.nombre().trim());
-        u.setCorreo(datos.correo().trim());
+        u.setCorreo(correo);
         u.setNacionalidad(datos.nacionalidad());
         u.setNacimiento(datos.nacimiento());
         u.setClave(encoder.encode(datos.clave()));
@@ -119,9 +132,10 @@ public class AccesoService {
 
     public Acceso.CodigoEnviado recuperar(Acceso.Recuperar datos) {
         String documento = Validador.normalizar(datos.documento());
-        boolean coincide = usuarios.findByDocumento(documento)
-                .filter(u -> u.getCorreo().equalsIgnoreCase(datos.correo().trim())).isPresent();
-        String codigo = coincide ? codigos.crear("clave", documento).orElse(null) : null;
+        String codigo = usuarios.findByDocumento(documento)
+                .filter(u -> u.getCorreo().equalsIgnoreCase(datos.correo().trim()))
+                .flatMap(u -> codigos.crear("clave", documento)).orElse(null);
+        if (codigo != null) mandarCodigo(datos.correo().trim(), codigo);
         return new Acceso.CodigoEnviado("Si los datos coinciden, enviamos un código de 6 dígitos a su correo.", demo ? codigo : null);
     }
 
@@ -206,8 +220,18 @@ public class AccesoService {
         avisar(u, "Cambió su contraseña", "Si no fue usted, recupere su cuenta desde la pantalla de entrada.", null);
     }
 
+    private void mandarCodigo(String correo, String codigo) {
+        if (demo) return;
+        buzon.enviar("ms-notificaciones", "/cartas", new Carta(correo, "Su código de PasoListo",
+                "Su código es " + codigo + ". Vence en 5 minutos. Si no lo pidió, ignore este correo.", Instant.now().plus(CodigoService.VIGENCIA)));
+    }
+
     private void avisar(Usuario u, String asunto, String texto, String enlace) {
         buzon.enviar("ms-notificaciones", "/correos", Mensaje.para(u.getDocumento(), asunto, texto, enlace));
+    }
+
+    private Acceso.Sesion pideCodigo(String codigo) {
+        return new Acceso.Sesion(null, null, null, null, null, false, true, demo ? codigo : null);
     }
 
     private Acceso.Sesion sesion(Usuario u) {
