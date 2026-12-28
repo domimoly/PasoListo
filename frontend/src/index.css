@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/archivo/wght.css";
 
+/* Las tablas pasan a fichas según el ancho que tienen, no el de la pantalla */
+@custom-variant ficha {
+  @container (width < 36rem) { @slot; }
+  @container ancha (width < 56rem) { @slot; }
+}
+
 @theme inline {
   --font-sans: "Archivo Variable", Arial, sans-serif;
   --color-papel: var(--papel);

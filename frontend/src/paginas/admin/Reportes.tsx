@@ -6,6 +6,7 @@ import Campo from '../../componentes/Campo';
 import { nombreEstado } from '../../componentes/Estado';
 import type { Columna } from '../../componentes/Listado';
 import { Tabla } from '../../componentes/Tabla';
+import Titulo from '../../componentes/Titulo';
 import type { Reporte, Tramo } from '../../tipos';
 import { bajarExcel } from '../../util/excel';
 import { pdfReporte } from '../../util/pdf';
@@ -67,7 +68,7 @@ export default function Reportes() {
     <div className="flex flex-col gap-9 px-6 py-8 lg:px-9">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="titulo">Reportes</h1>
+          <Titulo>Reportes</Titulo>
           {r && <p className="mt-3 text-lg text-gris">Del {dia(r.desde)} al {dia(r.hasta)}, {paso || 'todos los pasos'}</p>}
         </div>
         <div className="flex flex-wrap gap-2.5">

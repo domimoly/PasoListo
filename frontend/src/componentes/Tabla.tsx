@@ -11,23 +11,30 @@ type Props<T> = {
 
 export function Tabla<T>({ columnas, filas, id, vacio, elegida, alElegir }: Props<T>) {
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full min-w-160 border-collapse text-left">
-        <thead>
-          <tr className="border-b-2 border-tinta">
-            {columnas.map((c) => <th key={c.titulo} scope="col" className="px-3 py-2.5 text-sm font-medium text-gris">{c.titulo}</th>)}
+    <div className={`relative ${columnas.length > 5 ? '@container/ancha' : '@container'}`}>
+      <table role="table" className="w-full border-collapse text-left ficha:block">
+        <thead role="rowgroup" className="ficha:sr-only">
+          <tr role="row" className="border-b-2 border-tinta">
+            {columnas.map((c) => <th key={c.titulo} role="columnheader" scope="col" className="px-3 py-2.5 text-sm font-medium text-gris">{c.titulo}</th>)}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="ficha:block ficha:border-t-2 ficha:border-tinta">
           {filas.map((f) => (
-            <tr key={id(f)} className={`border-b border-linea ${elegida === id(f) ? 'bg-elegido' : ''}`}>
+            <tr key={id(f)} role="row" className={`border-b border-linea ficha:block ficha:py-3 ${elegida === id(f) ? 'bg-elegido ficha:px-3' : ''}`}>
               {columnas.map((c, i) => {
                 const contenido = c.ver ? c.ver(f) : c.texto(f);
                 return i === 0 ? (
-                  <th key={c.titulo} scope="row" className="px-3 py-3.5 align-top font-bold whitespace-nowrap">
+                  <th key={c.titulo} role="rowheader" scope="row" className="px-3 py-3.5 align-top font-bold whitespace-nowrap ficha:block ficha:px-0 ficha:py-1 ficha:text-xl ficha:whitespace-normal">
                     {alElegir ? <button type="button" aria-pressed={elegida === id(f)} onClick={() => alElegir(f)} className="font-bold underline decoration-linea decoration-2 underline-offset-4 hover:decoration-rojo">{contenido}</button> : contenido}
                   </th>
-                ) : <td key={c.titulo} className="px-3 py-3.5 align-top">{contenido}</td>;
+                ) : (
+                  <td
+                    key={c.titulo} role="cell" data-titulo={c.titulo}
+                    className="px-3 py-3.5 align-top ficha:flex ficha:justify-between ficha:gap-6 ficha:px-0 ficha:py-1 ficha:text-right ficha:empty:hidden ficha:wrap-anywhere ficha:before:shrink-0 ficha:before:text-gris ficha:before:content-[attr(data-titulo)]"
+                  >
+                    {contenido}
+                  </td>
+                );
               })}
             </tr>
           ))}

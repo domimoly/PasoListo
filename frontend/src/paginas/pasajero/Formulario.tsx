@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Documentos from '../../componentes/Documentos';
 import Icono from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 
 type Props = {
   icono: LucideIcon;
@@ -24,7 +25,7 @@ export default function Formulario({ icono, titulo, documentos, aviso, enviando,
   return (
     <>
       <Link to="/nuevo" className="enlace self-start py-2">Volver</Link>
-      <div className="mt-3 flex items-start gap-4"><Icono de={icono} /><h1 className="titulo">{titulo}</h1></div>
+      <div className="mt-3 flex items-start gap-4"><Icono de={icono} /><Titulo>{titulo}</Titulo></div>
       <form onSubmit={alEnviar} noValidate className="mt-8 flex max-w-2xl flex-col gap-6">
         {children}
         <section className="bg-fondo p-5">

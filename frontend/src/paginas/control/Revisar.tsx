@@ -4,6 +4,7 @@ import Campo from '../../componentes/Campo';
 import Decidir from '../../componentes/Decidir';
 import Estado, { Marca } from '../../componentes/Estado';
 import FichaTramite from '../../componentes/FichaTramite';
+import Titulo from '../../componentes/Titulo';
 import type { DetalleTransito, EstadoTransito, Hallado, Transito } from '../../tipos';
 import { pedir } from '../../util/api';
 import { momento, nombreTramite, numero } from '../../util/textos';
@@ -60,7 +61,7 @@ export default function Revisar() {
   const t = hallado?.tramite;
   return (
     <div className="max-w-2xl">
-      <h1 className="titulo">Revisar un trámite</h1>
+      <Titulo>Revisar un trámite</Titulo>
       <form onSubmit={buscar} noValidate className="mt-7 flex flex-col gap-4">
         <Campo etiqueta="Folio o patente" placeholder="VH-482910 o KJWP32" ayuda="También puede leer el código QR con el lector." autoComplete="off" autoFocus {...f.campo('codigo')} />
         {f.aviso && <Aviso>{f.aviso}</Aviso>}

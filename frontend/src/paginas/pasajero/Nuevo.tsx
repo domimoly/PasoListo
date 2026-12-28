@@ -1,6 +1,7 @@
 import { ArrowRight, Baby, Car, PawPrint } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Icono from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 
 const OPCIONES = [
   { a: '/nuevo/vehiculo', icono: Car, titulo: 'Voy a cruzar en un vehículo', detalle: 'Permiso de salida o ingreso temporal, hasta 179 días.' },
@@ -11,7 +12,7 @@ const OPCIONES = [
 export default function Nuevo() {
   return (
     <>
-      <h1 className="titulo">¿Qué necesita declarar?</h1>
+      <Titulo>¿Qué necesita declarar?</Titulo>
       <ul className="mt-8 border-t border-tinta">
         {OPCIONES.map((o) => (
           <li key={o.a} className="border-b border-tinta">

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Aviso, { Datos } from '../../componentes/Aviso';
 import Campo, { Opciones } from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import type { Control } from '../../tipos';
 import { pedir } from '../../util/api';
 import { COMPANIAS, CRUCES, documento } from '../../util/textos';
@@ -34,7 +35,7 @@ export default function Menor() {
   if (control) {
     return (
       <div className="max-w-2xl">
-        <h1 className="titulo">Registro de menores</h1>
+        <Titulo>Registro de menores</Titulo>
         <Resultado bien={control.aprobado} titulo={control.aprobado ? 'Menor registrado' : 'No puede pasar'}>
           <p className="mb-3 text-lg">{control.detalle}</p>
           <Datos filas={[['Menor', control.nombre], ['Documento', documento(control.documento)], ['Movimiento', control.movimiento], ['Control', control.folio]]} />
@@ -46,7 +47,7 @@ export default function Menor() {
 
   return (
     <form onSubmit={enviar} noValidate className="flex max-w-2xl flex-col gap-6">
-      <h1 className="titulo">Registrar a un menor</h1>
+      <Titulo>Registrar a un menor</Titulo>
       <Campo etiqueta="Nombre completo del menor" {...f.campo('nombre')} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Campo etiqueta="Documento del menor" placeholder="23.456.789-6" {...f.campo('documento')} />

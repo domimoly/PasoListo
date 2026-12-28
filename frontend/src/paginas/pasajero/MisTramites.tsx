@@ -5,6 +5,7 @@ import { Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
 import Ficha from '../../componentes/Ficha';
 import Icono, { dibujoTramite } from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 import type { Tramite, Usuario } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -54,7 +55,7 @@ export default function MisTramites() {
 
   return (
     <>
-      <h1 className="titulo">Mis trámites</h1>
+      <Titulo>Mis trámites</Titulo>
       {datos && <Cuenta tramites={datos} />}
       <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {(Object.keys(PESTANAS) as (keyof typeof PESTANAS)[]).map((p) => (

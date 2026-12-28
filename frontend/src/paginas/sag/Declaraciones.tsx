@@ -5,6 +5,7 @@ import { CargarMas, Espera } from '../../componentes/Aviso';
 import Estado, { Marca } from '../../componentes/Estado';
 import Ficha from '../../componentes/Ficha';
 import Icono, { dibujoTramite } from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 import type { Novedades, Tramite, TurnoSag, Usuario } from '../../tipos';
 import { useSesion } from '../../util/sesion';
 import { corta, documento, momento, nombreTramite, numero } from '../../util/textos';
@@ -61,7 +62,7 @@ export default function Declaraciones() {
   const [pendientes, setPendientes] = useState(true);
   return (
     <>
-      <h1 className="titulo">Declaraciones juradas</h1>
+      <Titulo>Declaraciones juradas</Titulo>
       <MiTurno />
       <div role="group" aria-label="Mostrar" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {[true, false].map((valor) => (

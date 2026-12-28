@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import type { PideCodigo } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -49,7 +50,7 @@ export default function CrearCuenta() {
 
   return (
     <Portada volver>
-      <h1 className="titulo">Crear una cuenta</h1>
+      <Titulo>Crear una cuenta</Titulo>
       <form onSubmit={enviar} noValidate className="mt-7 flex flex-col gap-5">
         <Campo etiqueta="Nombre completo" autoComplete="name" {...f.campo('nombre')} />
         <Campo etiqueta="RUN o pasaporte" placeholder="12.345.678-5" {...f.campo('documento')} />

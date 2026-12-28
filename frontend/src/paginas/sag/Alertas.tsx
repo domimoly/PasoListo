@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router-dom';
 import Aviso, { CargarMas, Espera } from '../../componentes/Aviso';
 import Estado from '../../componentes/Estado';
 import Icono from '../../componentes/Icono';
+import Titulo from '../../componentes/Titulo';
 import type { Alerta, Novedades } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -30,7 +31,7 @@ export default function Alertas() {
   const orden = [...datos].sort((a, b) => Number(a.estado === 'RESUELTA') - Number(b.estado === 'RESUELTA'));
   return (
     <>
-      <h1 className="titulo">Alertas de riesgo</h1>
+      <Titulo>Alertas de riesgo</Titulo>
       {fallo && <div className="mt-5"><Aviso>{fallo}</Aviso></div>}
       <ul className="mt-7 border-t border-tinta">
         {orden.map((a) => (

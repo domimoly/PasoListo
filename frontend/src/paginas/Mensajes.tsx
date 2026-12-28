@@ -2,6 +2,7 @@ import { CircleCheck, CircleX, FileText, KeyRound, Mail, Send, TriangleAlert, Us
 import { Link } from 'react-router-dom';
 import { Espera } from '../componentes/Aviso';
 import Icono from '../componentes/Icono';
+import Titulo from '../componentes/Titulo';
 import type { Correo } from '../tipos';
 import { momento } from '../util/textos';
 import { useDatos } from '../util/useDatos';
@@ -17,7 +18,7 @@ export default function Mensajes() {
   const { datos, error, recargar } = useDatos<Correo[]>('/cuenta/mensajes');
   return (
     <>
-      <h1 className="titulo">Mensajes</h1>
+      <Titulo>Mensajes</Titulo>
       {!datos ? <Espera error={error} reintentar={recargar} /> : (
         <>
           <p className="mt-3 text-lg text-gris">{datos.length ? 'Copia de los correos que le enviamos' : 'Todavía no tiene mensajes.'}</p>

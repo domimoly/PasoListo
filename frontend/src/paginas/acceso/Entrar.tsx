@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import type { PideCodigo } from '../../tipos';
 import { pedir } from '../../util/api';
 import { useSesion } from '../../util/sesion';
@@ -53,7 +54,7 @@ export default function Entrar({ funcionario = false }: { funcionario?: boolean 
 
   return (
     <Portada>
-      <h1 className="titulo">Entrar</h1>
+      <Titulo>Entrar</Titulo>
       {aviso && <div className="mt-5"><Aviso tono="azul">{aviso}</Aviso></div>}
       <div role="group" aria-label="Tipo de cuenta" className="mt-7 flex flex-wrap gap-x-7 border-b border-tinta">
         {[false, true].map((valor) => (

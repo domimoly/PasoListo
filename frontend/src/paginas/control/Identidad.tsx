@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Aviso, { Datos } from '../../componentes/Aviso';
+import Titulo from '../../componentes/Titulo';
 import type { Control } from '../../tipos';
 import { pedir } from '../../util/api';
 import { documento } from '../../util/textos';
@@ -31,7 +32,7 @@ export default function Identidad() {
   return (
     <>
       <form onSubmit={enviar} noValidate className="max-w-2xl">
-        <h1 className="titulo"><label htmlFor="documento">{pasaporte ? '¿Cuál es el pasaporte?' : '¿Cuál es el RUN del pasajero?'}</label></h1>
+        <Titulo><label htmlFor="documento">{pasaporte ? '¿Cuál es el pasaporte?' : '¿Cuál es el RUN del pasajero?'}</label></Titulo>
         <p className="mt-3 text-lg text-gris">{pasaporte ? 'Letras y números, sin espacios.' : 'Está en el frente de la cédula.'}</p>
         <input
           id="documento"

@@ -3,6 +3,7 @@ import {
 } from 'lucide-react';
 import type { Rol } from '../tipos';
 import { useSesion } from '../util/sesion';
+import Titulo from '../componentes/Titulo';
 
 type Pregunta = [LucideIcon, string, string];
 
@@ -48,7 +49,7 @@ export default function Ayuda() {
   const { sesion } = useSesion();
   return (
     <>
-      <h1 className="titulo">Ayuda</h1>
+      <Titulo>Ayuda</Titulo>
       <ul className="mt-8 max-w-3xl border-t border-tinta">
         {(sesion ? POR_ROL[sesion.rol] : ENTRAR).map(([Icono, pregunta, respuesta]) => (
           <li key={pregunta} className="border-b border-tinta">

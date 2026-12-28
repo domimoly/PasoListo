@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
+import Titulo from '../../componentes/Titulo';
 import Portada from './Portada';
 
 type Props = {
@@ -20,7 +21,7 @@ export default function Confirmar({ titulo, texto, boton, codigoDemo, campo, avi
   return (
     <Portada>
       <form onSubmit={enviar} noValidate className="flex flex-col gap-6">
-        <h1 className="titulo">{titulo}</h1>
+        <Titulo>{titulo}</Titulo>
         <p className="text-lg text-gris">{texto}</p>
         {codigoDemo && <Aviso tono="azul">Correo de prueba: su código es <strong>{codigoDemo}</strong></Aviso>}
         <Campo etiqueta="Código de 6 dígitos" inputMode="numeric" autoComplete="one-time-code" maxLength={6} {...campo} />

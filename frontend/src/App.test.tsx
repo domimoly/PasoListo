@@ -414,6 +414,13 @@ describe('Inspector SAG', () => {
 describe('Listas largas', () => {
   const registro = (id: number) => ({ id, fecha: '2026-12-01T10:00:00', nombre: `Persona ${id}`, rol: null, accion: 'Entró al sistema', detalle: '', ip: '10.0.0.1', atencion: false });
 
+  test('cada página tiene su propio título', async () => {
+    abrir('/ayuda');
+    expect(document.title).toBe('Ayuda | PasoListo');
+    await u.click(screen.getByRole('link', { name: 'Volver' }));
+    expect(document.title).toBe('Entrar | PasoListo');
+  });
+
   test('traen las primeras 100 filas y el resto al pedirlas', async () => {
     const todas = Array.from({ length: 130 }, (_, i) => registro(130 - i));
     responder({ '/admin/auditoria': todas.slice(0, 100), '/admin/auditoria?pagina=1': todas.slice(100) });
