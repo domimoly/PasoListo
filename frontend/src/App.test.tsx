@@ -283,6 +283,14 @@ describe('Pasajero', () => {
     expect(servidor).toHaveBeenCalledWith('/pasajero/tramites', 'POST', expect.objectContaining({ borrador: true, tipo: 'VEHICULO' }));
   });
 
+  test('al elegir el paso y la fecha muestra la hora con menos espera', async () => {
+    const anio = new Date().getFullYear() + 1;
+    responder({ [`/esperas?paso=Chacalluta&fecha=${anio}-01-05`]: { horas: [{ hora: 8, minutos: 9 }, { hora: 15, minutos: 24 }] } });
+    abrir('/nuevo/vehiculo', 'TURISTA');
+    await llenar({ 'Paso fronterizo': 'Chacalluta', 'Fecha del cruce': `${anio}-01-05` });
+    expect((await screen.findByText(/La menor espera suele ser/)).textContent).toContain('08:00, unos 9 minutos');
+  });
+
   test('un viaje con un solo padre pide la autorización notarial', async () => {
     abrir('/nuevo/menor', 'TURISTA');
     expect(screen.queryByLabelText('Folio de la autorización')).toBeNull();

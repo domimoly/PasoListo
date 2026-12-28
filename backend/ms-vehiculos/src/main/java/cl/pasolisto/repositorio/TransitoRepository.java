@@ -1,6 +1,7 @@
 package cl.pasolisto.repositorio;
 
 import cl.pasolisto.comun.EstadoTransito;
+import cl.pasolisto.dto.Esperas;
 import cl.pasolisto.modelo.Transito;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -23,6 +24,20 @@ public interface TransitoRepository extends JpaRepository<Transito, Long> {
             order by t.fecha desc
             """)
     Page<Transito> buscar(String paso, EstadoTransito estado, String texto, Pageable pagina);
+
+    @Query("""
+            select new cl.pasolisto.dto.Esperas$Celda(extract(day of week from t.fecha), extract(hour from t.fecha), count(t), avg(t.minutos))
+            from Transito t
+            where t.paso = :paso and t.minutos is not null and t.fecha >= :desde and t.fecha < :hasta
+            group by extract(day of week from t.fecha), extract(hour from t.fecha)
+            """)
+    List<Esperas.Celda> esperas(String paso, LocalDateTime desde, LocalDateTime hasta);
+
+    @Query("""
+            select new cl.pasolisto.dto.Esperas$Medido(t.fecha, t.minutos) from Transito t
+            where t.paso = :paso and t.minutos is not null and t.fecha >= :desde and t.fecha < :hasta
+            """)
+    List<Esperas.Medido> medidos(String paso, LocalDateTime desde, LocalDateTime hasta);
 
     Optional<Transito> findFirstByOrderByFechaAsc();
 

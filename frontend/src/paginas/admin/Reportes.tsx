@@ -7,7 +7,7 @@ import { nombreEstado } from '../../componentes/Estado';
 import type { Columna } from '../../componentes/Listado';
 import { Tabla } from '../../componentes/Tabla';
 import Titulo from '../../componentes/Titulo';
-import type { Reporte, Tramo } from '../../tipos';
+import type { Precision, Reporte, Tramo } from '../../tipos';
 import { bajarExcel } from '../../util/excel';
 import { pdfReporte } from '../../util/pdf';
 import { dia, numero, PASOS } from '../../util/textos';
@@ -28,6 +28,13 @@ const PASO: Columna<Reporte['pasos'][number]>[] = [
   { titulo: 'Cruce promedio', texto: (p) => (p.minutos ? `${p.minutos} min` : 'No aplica') },
 ];
 
+const PRECISION: Columna<Precision>[] = [
+  { titulo: 'Paso', texto: (p) => p.paso },
+  { titulo: 'Cruces comparados', texto: (p) => numero(p.cruces) },
+  { titulo: 'Error de la estimación', texto: (p) => `${numero(p.error, 1)} min` },
+  { titulo: 'Error usando solo el promedio', texto: (p) => `${numero(p.errorPromedio, 1)} min` },
+];
+
 const TRAMO: { titulo: string; texto: (t: Tramo) => number }[] = [
   { titulo: 'Ingresos', texto: (t) => t.ingresos },
   { titulo: 'Salidas', texto: (t) => t.salidas },
@@ -46,6 +53,18 @@ function medidas(r: Reporte): [string, string][] {
   if (r.tipo === 'SAG') return [['Declaraciones', numero(r.total)], ['Aprobadas', numero(r.estados.APROBADO)], ['Rechazadas', numero(r.estados.RECHAZADO)], ['Por revisar', numero(r.estados.INSPECCION)]];
   if (r.tipo === 'MENORES') return [['Menores', numero(r.total)], ...flujo, ['En regla', `${numero(r.aprobados, 1)} %`]];
   return [['Vehículos', numero(r.total)], ['Personas', numero(r.personas)], ...(r.tipo === 'TODO' ? flujo : []), ['Aprobados', `${numero(r.aprobados, 1)} %`], ['Cruce promedio', `${r.minutos} min`]];
+}
+
+function EsperaEstimada() {
+  const { datos } = useDatos<Precision[]>('/admin/esperas');
+  if (!datos?.length) return null;
+  return (
+    <section className="max-w-4xl">
+      <h2 className="mb-1 text-xl font-bold">Qué tan bien se estima la espera</h2>
+      <p className="mb-3 text-gris">A los pasajeros se les muestra la espera según el paso, la hora y si es fin de semana. Aquí se estima la última semana con los datos anteriores y se compara con lo que demoró cada cruce.</p>
+      <Tabla columnas={PRECISION} filas={datos} id={(p) => p.paso} vacio="" />
+    </section>
+  );
 }
 
 export default function Reportes() {
@@ -136,6 +155,7 @@ export default function Reportes() {
               <Reparto valores={r.estados} nombres={nombreEstado} />
             </section>
           </div>
+          <EsperaEstimada />
         </>
       )}
     </div>

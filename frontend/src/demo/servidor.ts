@@ -4,6 +4,7 @@ import { base, invalido, limpiar, noExiste, type Cuenta } from './base';
 import * as cruces from './cruces';
 import * as cuentas from './cuentas';
 import { preparar } from './datos';
+import * as esperas from './esperas';
 import { infraestructura, reporte, resumen } from './informes';
 import * as tramites from './tramites';
 
@@ -22,6 +23,9 @@ const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'POST /acceso/recuperar': (p) => cuentas.recuperar(p.datos),
   'POST /acceso/restablecer': (p) => cuentas.restablecer(p.datos),
   'POST /consulta': (p) => tramites.consultar(p.datos),
+
+  'GET /esperas': (p) => esperas.dia(p.filtros),
+  'GET /admin/esperas': esperas.precision,
 
   'GET /cuenta': (p) => cuentas.publica(p.quien),
   'PUT /cuenta': (p) => cuentas.editar(p.quien, p.datos),

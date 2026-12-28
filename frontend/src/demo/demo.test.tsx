@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Alerta, Correo, Hallado, Pagina, Reporte, Resumen, Tramite, Transito } from '../tipos';
+import type { Alerta, Correo, Esperas, Hallado, Pagina, Precision, Reporte, Resumen, Tramite, Transito } from '../tipos';
 
 let responder: typeof import('./servidor').responder;
 
@@ -76,6 +76,17 @@ describe('Cuentas de la demostración', () => {
     const camila = ver<any[]>(ADMIN, '/admin/usuarios').find((u) => u.documento === CAMILA);
     enviar(ADMIN, `/admin/usuarios/${camila.id}/activo`, { activo: false });
     expect(() => ver(CAMILA, '/pasajero/tramites')).toThrow('Su sesión terminó');
+  });
+});
+
+describe('Espera estimada de la demostración', () => {
+  test('la tarde demora más y la estimación gana al promedio', () => {
+    const { horas } = ver<Esperas>(CAMILA, `/esperas?paso=Los Libertadores&fecha=${manana()}`);
+    const a = (hora: number) => horas.find((h) => h.hora === hora)!.minutos;
+    expect(a(15)).toBeGreaterThan(a(9));
+    const precision = ver<Precision[]>(ADMIN, '/admin/esperas');
+    expect(precision).toHaveLength(3);
+    precision.forEach((p) => expect(p.error).toBeLessThan(p.errorPromedio));
   });
 });
 

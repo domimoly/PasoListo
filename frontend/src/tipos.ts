@@ -113,6 +113,10 @@ export type Hallado = {
 };
 export type Novedades = { abiertas: number; sinResolver: number; ultima: number };
 
+export type Esperas = { paso: string; fecha: string; horas: { hora: number; minutos: number }[] };
+
+export type Precision = { paso: string; cruces: number; error: number; errorPromedio: number };
+
 export type TurnoSag = { porRevisar: number; ultima: string | null; enviada: string | null };
 
 export type Correo = { id: number; para: string; asunto: string; texto: string; enlace: string | null; fecha: string };

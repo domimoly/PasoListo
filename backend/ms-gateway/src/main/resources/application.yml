@@ -28,7 +28,7 @@ spring:
             - id: vehiculos
               uri: lb://ms-vehiculos
               predicates:
-                - Path=/api/control/transitos/**,/api/admin/transitos/**,/api/admin/dispositivos/**
+                - Path=/api/control/transitos/**,/api/admin/transitos/**,/api/esperas,/api/admin/esperas,/api/admin/dispositivos/**
 
             - id: identidad
               uri: lb://ms-identidad

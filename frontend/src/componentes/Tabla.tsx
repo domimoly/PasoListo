@@ -11,7 +11,7 @@ type Props<T> = {
 
 export function Tabla<T>({ columnas, filas, id, vacio, elegida, alElegir }: Props<T>) {
   return (
-    <div className={`relative ${columnas.length > 5 ? '@container/ancha' : '@container'}`}>
+    <div className={`relative ${columnas.length > 6 ? '@container/ancha' : '@container'}`}>
       <table role="table" className="w-full border-collapse text-left ficha:block">
         <thead role="rowgroup" className="ficha:sr-only">
           <tr role="row" className="border-b-2 border-tinta">

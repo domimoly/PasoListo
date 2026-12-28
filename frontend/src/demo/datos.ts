@@ -94,6 +94,13 @@ function deHoy(camila: Cuenta, mateo: Cuenta, pdi: Cuenta, sag: Cuenta) {
   hace(6, () => guardar(mateo, declaracion(2, { producto: 'Miel', cantidad: '2 frascos', descripcion: 'Miel artesanal en frascos de vidrio' })));
 }
 
+// Más fila después de almuerzo y los fines de semana
+function demorar(normal: number, llegada: Date) {
+  const fila = 0.6 + 1.2 * Math.exp(-((llegada.getHours() - 15) ** 2) / 18);
+  const finde = [0, 6].includes(llegada.getDay()) ? 1.4 : 1;
+  return Math.max(6, Math.round(normal * fila * finde + azar.normal() * 6));
+}
+
 function transito(llegada: Date, ahora: Date, observado: boolean): DetalleTransito {
   const lugar = azar.decimal();
   const paso = lugar < 0.55 ? 0 : lugar < 0.82 ? 1 : 2;
@@ -102,7 +109,7 @@ function transito(llegada: Date, ahora: Date, observado: boolean): DetalleTransi
   const camion = tipo === 'Camión';
   const toneladas = camion ? (80 + azar.entero(220)) / 10 : null;
   const personas = camion ? 1 + azar.entero(2) : tipo === 'Auto' ? 1 + azar.entero(5) : 18 + azar.entero(26);
-  const demora = Math.max(10, Math.round(DEMORAS[paso] + azar.normal() * 6));
+  const demora = demorar(DEMORAS[paso], llegada);
   const patente = Array.from({ length: 4 }, () => azar.elegir([...LETRAS])).join('') + (10 + azar.entero(90));
   const t: Transito = {
     id: nuevoId(), manifiesto: '', patente, conductor: persona(), transportista: camion ? azar.elegir(TRANSPORTES) : tipo === 'Auto' ? 'Particular' : azar.elegir(BUSES),
