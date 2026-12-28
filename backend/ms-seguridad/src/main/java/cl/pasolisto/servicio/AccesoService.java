@@ -5,6 +5,7 @@ import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Opciones;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.comun.Validador;
@@ -93,6 +94,7 @@ public class AccesoService {
             throw ErrorApi.campos(Map.of("documento", "El documento no es válido. Ejemplo: 12.345.678-5"));
         }
         exigirNombre(datos.nombre());
+        exigirPais(datos.nacionalidad());
         if (Validador.edad(datos.nacimiento()) < 18) {
             throw ErrorApi.campos(Map.of("nacimiento", "Debe ser mayor de 18 años para crear una cuenta."));
         }
@@ -173,6 +175,7 @@ public class AccesoService {
 
     public Usuario editar(Usuario usuario, Acceso.Perfil datos) {
         exigirNombre(datos.nombre());
+        exigirPais(datos.nacionalidad());
         usuario.setNombre(datos.nombre().trim());
         usuario.setCorreo(datos.correo().trim());
         usuario.setNacionalidad(datos.nacionalidad());
@@ -198,6 +201,10 @@ public class AccesoService {
 
     private static void exigirNombre(String nombre) {
         if (!Validador.nombre(nombre)) throw ErrorApi.campos(Map.of("nombre", "Escriba su nombre completo, sin números."));
+    }
+
+    private static void exigirPais(String nacionalidad) {
+        if (Opciones.falta(Opciones.PAISES, nacionalidad)) throw ErrorApi.campos(Map.of("nacionalidad", "Elija su nacionalidad."));
     }
 
     private static ErrorApi demasiados(int minutos) {

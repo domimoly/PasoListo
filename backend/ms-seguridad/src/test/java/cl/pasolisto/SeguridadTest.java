@@ -152,6 +152,15 @@ class SeguridadTest {
     }
 
     @Test
+    void laNacionalidadSaleDeLaLista() throws Exception {
+        String perfil = "{\"nombre\":\"Camila Soto Rojas\",\"correo\":\"camila@ejemplo.cl\",\"nacionalidad\":\"%s\"}";
+        for (String mala : List.of("Marte", "x".repeat(300))) {
+            como(PASAJERA, put("/api/cuenta"), perfil.formatted(mala)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.nacionalidad").exists());
+        }
+        como(PASAJERA, put("/api/cuenta"), perfil.formatted("Chile")).andExpect(status().isOk());
+    }
+
+    @Test
     void cambiaLaSesionPorUnPaseInterno() throws Exception {
         String sesion = leer(entrar("11111111-1", "transito2026", true, "").andExpect(status().isOk()), "$.token");
         String interno = pase(sesion).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
