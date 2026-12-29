@@ -295,13 +295,14 @@ describe('Pasajero', () => {
   });
 
   test('un trámite rechazado se puede corregir', async () => {
-    servidor.mockImplementation((ruta) => (ruta.endsWith('/corregir')
-      ? [201, { folio: 'SAG-2', tipo: 'SAG' }]
-      : [200, { folio: 'SAG-1', tipo: 'SAG', estado: 'RECHAZADO', motivo: 'Sin certificado.', documento: '11111111-1', categoria: 'Producto', producto: 'Miel', cantidad: '1 kg', creado: '2026-12-01T10:00:00' }]));
+    const rechazado = { folio: 'SAG-1', tipo: 'SAG', estado: 'RECHAZADO', motivo: 'Sin certificado.', documento: '11111111-1', categoria: 'Producto', producto: 'Miel', cantidad: '1 kg', creado: '2026-12-01T10:00:00' };
+    const corregido = { ...rechazado, folio: 'SAG-2', estado: 'BORRADOR', motivo: null };
+    responder({ '/pasajero/tramites/SAG-1': rechazado, '/pasajero/tramites/SAG-1/corregir': corregido, '/pasajero/tramites/SAG-2': corregido });
     abrir('/tramites/SAG-1', 'TURISTA');
     await u.click(await screen.findByRole('button', { name: 'Corregir y enviar de nuevo' }));
     expect(servidor).toHaveBeenCalledWith('/pasajero/tramites/SAG-1/corregir', 'POST', undefined);
     expect(await screen.findByRole('heading', { name: 'Declaración para el SAG' })).toBeTruthy();
+    expect(await screen.findByDisplayValue('1 kg')).toBeTruthy();
   });
 
   test('la lista de documentos cambia según lo que declara', async () => {
