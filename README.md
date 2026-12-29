@@ -28,7 +28,7 @@ Según el caso del curso, en el paso Los Libertadores se han registrado esperas 
 
 ## Qué hace cada perfil
 
-- **Pasajero.** Declara un vehículo, el viaje de un menor o productos para el SAG. Guarda borradores, descarga su comprobante en PDF, muestra su código QR y corrige un trámite rechazado sin escribirlo de nuevo.
+- **Pasajero.** Declara un vehículo, el viaje de un menor o productos para el SAG. Ve a qué hora conviene cruzar, guarda borradores, descarga su comprobante en PDF, muestra su código QR y corrige un trámite rechazado sin escribirlo de nuevo.
 - **Funcionario de la PDI y Aduanas.** Valida identidades, registra menores, verifica permisos notariales y decide los cruces. Al leer un código ve si los documentos, el permiso o la aduana argentina tienen avisos.
 - **Inspector del SAG.** Revisa las declaraciones juradas y resuelve las alertas de productos sin certificado. Las que escala quedan para el supervisor regional.
 - **Administrador.** Ve tránsitos, reportes, auditoría y el estado de los servicios. Crea las cuentas de los funcionarios y puede enviar un tránsito a inspección, pero no autorizar un cruce.
@@ -83,11 +83,35 @@ flowchart LR
 
 - Las consultas van por REST. Las rutas `/interno` solo aceptan a otro servicio y el gateway no las publica.
 - Los avisos se guardan primero en una fila propia y se entregan en segundo plano. Si el servicio de destino está apagado, llegan cuando vuelve. Si uno falla, se reintenta sin detener a los demás.
+- Cada servicio va con una sola copia: los códigos, los bloqueos y la fila de envíos todavía no se reparten entre varias.
 - `comun` es una biblioteca con lo que comparten: validaciones, cifrado, pase interno y fila de envíos.
 
 El administrador ve el estado de cada servicio en Infraestructura:
 
 ![Estado de los microservicios](capturas/admin-infraestructura.png)
+
+</details>
+
+## Espera estimada
+
+Al declarar un vehículo, el pasajero ve cuánto se demora el cruce en cada hora del día que eligió.
+
+![A qué hora conviene cruzar](capturas/espera.png)
+
+<details>
+<summary><b>Cómo se calcula y qué tan bien funciona</b></summary>
+
+- Toma los cruces terminados de los últimos 60 días y los agrupa por paso, hora y tipo de día: semana o fin de semana.
+- Si en una hora hubo pocos cruces, la estimación se acerca al promedio del paso para no exagerar. Con menos de 5, esa hora no se muestra.
+- Para medirla, estima la última semana usando solo los datos anteriores y la compara con lo que demoró cada cruce. El administrador ve el resultado en Reportes.
+
+| Paso | Error de la estimación | Error usando solo el promedio |
+|---|---|---|
+| Los Libertadores | 6,8 min | 14,5 min |
+| Cardenal Samoré | 6,0 min | 8,9 min |
+| Chacalluta | 5,6 min | 7,0 min |
+
+Los cruces son inventados, así que estos números muestran que el método funciona, no cuánto se espera de verdad en la frontera. Tampoco considera feriados ni cierres por nieve.
 
 </details>
 
@@ -107,7 +131,7 @@ Las cuentas de prueba usan la contraseña `transito2026`:
 | Supervisora regional del SAG | `55.555.555-5` |
 | Administradora | `33.333.333-3` |
 
-Las 187 pruebas (94 de la página y 93 de los servicios) se corren así, y GitHub Actions las repite en cada pull request:
+Las 221 pruebas (104 de la página y 117 de los servicios) se corren así. GitHub Actions las repite en cada pull request, y las de los servicios corren también con MySQL:
 
 ```powershell
 cd frontend; npm install; npm test
@@ -155,7 +179,15 @@ Copia `.env.example` como `.env`, completa las tres claves y enciende todo. `JWT
 docker compose up --build
 ```
 
-Solo se publica el puerto 8080. Con `DEMO=false` no se crean las cuentas de prueba ni se muestran códigos en pantalla.
+Solo se publica el puerto 8080. Los servicios usan un usuario de MySQL que solo tiene permiso sobre las bases de PasoListo.
+
+Con `DEMO=false` no se crean las cuentas de prueba ni se muestran códigos en pantalla, así que `.env` también necesita:
+
+| Variables | Para qué |
+|---|---|
+| `ADMIN_RUN`, `ADMIN_NOMBRE`, `ADMIN_CORREO` | Crear la primera cuenta de administrador. La contraseña se elige en Olvidé mi contraseña |
+| `CORREO_SERVIDOR`, `CORREO_PUERTO`, `CORREO_USUARIO`, `CORREO_CLAVE` | Enviar los códigos y los avisos por correo |
+| `PAGINA_URL` | La dirección que llevan los enlaces de los correos |
 
 </details>
 
@@ -163,7 +195,7 @@ Solo se publica el puerto 8080. Con `DEMO=false` no se crean las cuentas de prue
 
 | Requisitos | Estado |
 |---|---|
-| 20 funcionales | Los 20 listos. La identidad, la notaría y los correos son simulados |
+| 20 funcionales | Los 20 listos. La identidad y la notaría son simuladas, y los correos salen solo si se configura un servidor |
 | 15 no funcionales | 7 listos, 6 parciales y 2 que dependen del servidor donde se instale |
 
 <details>
@@ -179,15 +211,15 @@ Solo se publica el puerto 8080. Con `DEMO=false` no se crean las cuentas de prue
 | RF-06 Formulario de vehículos en dos copias | Listo | PDF con copia para la aduana y para el conductor |
 | RF-07 Validación de formularios | Listo | En la página y en el servidor |
 | RF-08 Lista dinámica de documentos | Listo | Cambia con la nacionalidad, el trámite y el tipo de cruce |
-| RF-09 Alerta de productos prohibidos | Listo, el correo es simulado | Punto rojo en el menú y sonido en el SAG, más un mensaje a su casilla |
+| RF-09 Alerta de productos prohibidos | Listo, el correo real es opcional | Punto rojo en el menú y sonido en el SAG, más un mensaje a su casilla |
 | RF-10 Envío automático al SAG | Listo | La declaración aparece al instante y se descarga en PDF |
-| RF-11 Comprobante digital | Listo, el correo es simulado | PDF con folio, resumen y código QR |
+| RF-11 Comprobante digital | Listo, el correo real es opcional | PDF con folio, resumen y código QR |
 | RF-13 Código QR | Listo | En el trámite y en el PDF |
-| RF-14 Notificar errores por correo | Listo, el correo es simulado | Mensaje con el motivo y un enlace para corregir |
+| RF-14 Notificar errores por correo | Listo, el correo real es opcional | Mensaje con el motivo y un enlace para corregir |
 | RF-15 Estado del trámite | Listo | Con la cuenta o con el folio y el documento |
 | RF-16, RF-17 Reportes en PDF y Excel | Listo | Ingresos y salidas de personas y vehículos, menores y SAG, por paso y fechas |
 | RF-18 Borradores | Listo | Se retoman desde cualquier equipo |
-| RF-19 Cuentas de usuario | Listo | Registro, recuperación y cambio de contraseña. El administrador crea las de los funcionarios |
+| RF-19 Cuentas de usuario | Listo | Registro con confirmación del correo, recuperación, cambio de contraseña y eliminación. El administrador crea las de los funcionarios |
 | RF-20 Acceso por rol | Listo | Entrada propia para funcionarios en `/funcionarios` |
 
 </details>
@@ -199,8 +231,8 @@ Solo se publica el puerto 8080. Con `DEMO=false` no se crean las cuentas de prue
 |---|---|
 | RNF-01, RNF-04 Seguridad y AES-256 | Parcial: nombres, correos, documentos de menores y mensajes van cifrados con AES-256. El documento de la cuenta y los datos de los camiones no, porque se usan para buscar. HTTPS y firewall dependen del servidor |
 | RNF-02, RNF-13 Respuesta en 2 segundos y búsquedas rápidas | Casi: con 30 consultas a la vez en un equipo de 2 núcleos, el 95 % respondió en menos de 1,5 segundos y el reporte más lento tardó 2,1 |
-| RNF-03, RNF-12 Disponibilidad de 99,9 % y escalado automático | No incluidos: dependen de la infraestructura donde se instale. Cada servicio se puede escalar por separado |
-| RNF-05 Alerta de riesgo del SAG | Listo: la página consulta cada 2 segundos |
+| RNF-03, RNF-12 Disponibilidad de 99,9 % y escalado automático | No incluidos: dependen de la infraestructura donde se instale. Todavía no admite varias copias de un mismo servicio |
+| RNF-05 Alerta de riesgo del SAG | Listo: la página pregunta cada 2 segundos si hay novedades |
 | RNF-06 Multiplataforma | Listo: celular, tablet y computador |
 | RNF-07 Compatibilidad con lectores QR | Preparado para lectores que escriben como teclado (HID). No se probó con un lector físico |
 | RNF-08 Roles y segundo factor | Listo: cada rol tiene sus rutas y el administrador pide un código |
@@ -217,8 +249,8 @@ Los [casos de prueba](docs/casos-de-prueba.xlsx) conservan su código en las pru
 ## Límites
 
 - Los registros de identidad, de notarías y de la aduana argentina, los dispositivos de los pasos y los cruces son datos inventados.
-- Los correos no salen a internet: quedan en la sección Mensajes de cada cuenta.
-- Sin el modo de prueba (`DEMO=false`) solo pueden entrar los pasajeros, porque todavía faltan una primera cuenta de administrador y el envío real de los códigos.
+- En el modo de prueba los correos no salen a internet: quedan en la sección Mensajes de cada cuenta.
+- Al crear una cuenta se comprueba el correo, pero no que el RUN sea de esa persona. Para eso haría falta ClaveÚnica. Mientras tanto, el administrador puede eliminar una cuenta creada con un documento ajeno.
 - En la versión en línea, el estado de los microservicios también es inventado.
 
 ## Seguridad
@@ -226,7 +258,10 @@ Los [casos de prueba](docs/casos-de-prueba.xlsx) conservan su código en las pru
 - **Sesión.** Las contraseñas se guardan con BCrypt. Cambiar la contraseña cierra las otras sesiones. Cerrar sesión la termina también en el servidor, y si no se usa se cierra sola: 15 minutos para los funcionarios y 30 para los pasajeros.
 - **Intentos.** Cinco contraseñas incorrectas bloquean la cuenta por 5 minutos y quedan en la auditoría con su dirección IP. Los códigos duran 5 minutos; después de cinco incorrectos, o de pedir cinco seguidos, hay que esperar 15.
 - **Permisos.** Cada servicio revisa el rol por su cuenta. El token de la sesión no sirve para hablar directo con un servicio: solo el gateway puede cambiarlo por un pase. No se aceptan tokens comprimidos ni demasiado largos.
+- **Abuso.** El gateway rechaza los envíos de más de 64 KB y limita a 60 por minuto los intentos sin cuenta de cada dirección.
 - **Datos.** El servidor solo acepta las opciones que aparecen en los formularios, y consultar un folio exige el documento de quien hizo el trámite.
+- **Correo.** Crear una cuenta pide confirmar el correo con un código. Cambiarlo pide la contraseña y avisa al correo anterior.
+- **Privacidad.** Cada pasajero puede descargar sus datos y eliminar su cuenta. Los trámites ya revisados quedan sin datos personales.
 - **Cuentas de funcionarios.** El administrador las crea, pero cada persona elige su contraseña con un código.
 - **Claves.** Van en variables de entorno, y los errores no muestran detalles internos.
 

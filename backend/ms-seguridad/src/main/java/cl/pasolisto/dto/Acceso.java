@@ -60,6 +60,9 @@ public final class Acceso {
             @NotBlank(message = "Escriba una contraseña.") @Size(min = 8, max = 72, message = "La contraseña debe tener al menos 8 caracteres.") String clave) {
     }
 
+    public record Eliminar(@NotBlank(message = "Escriba su contraseña actual.") @Size(max = 100, message = "La contraseña actual no es correcta.") String clave) {
+    }
+
     public record Prueba(String nombre, String documento, String clave, boolean funcionario) {
     }
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Aviso from '../../componentes/Aviso';
 import Campo from '../../componentes/Campo';
 import Titulo from '../../componentes/Titulo';
@@ -63,6 +63,7 @@ export default function CrearCuenta() {
           <Campo etiqueta="Contraseña" type="password" autoComplete="new-password" ayuda="Mínimo 8 caracteres" {...f.campo('clave')} />
           <Campo etiqueta="Repita la contraseña" type="password" autoComplete="new-password" {...f.campo('repetida')} />
         </div>
+        <p className="text-gris">Vea qué guardamos y para qué en <Link to="/privacidad" className="enlace">Privacidad</Link>.</p>
         {f.aviso && <Aviso>{f.aviso}</Aviso>}
         <button type="submit" className="boton min-h-14" disabled={f.enviando}>Crear cuenta <ArrowRight aria-hidden className="size-5" /></button>
       </form>

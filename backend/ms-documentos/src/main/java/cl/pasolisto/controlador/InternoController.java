@@ -1,6 +1,7 @@
 package cl.pasolisto.controlador;
 
 import cl.pasolisto.comun.Cruce;
+import cl.pasolisto.comun.Olvido;
 import cl.pasolisto.modelo.TipoTramite;
 import cl.pasolisto.servicio.Notaria;
 import cl.pasolisto.servicio.TramiteService;
@@ -37,6 +38,16 @@ public class InternoController {
     @PostMapping("/tramites/{folio}/retener")
     void retener(@PathVariable String folio, @RequestBody Retencion datos) {
         tramites.retener(folio, datos.accion(), datos.inspector());
+    }
+
+    @GetMapping("/personas/{documento}/en-revision")
+    long enRevision(@PathVariable String documento) {
+        return tramites.enRevision(documento);
+    }
+
+    @PostMapping("/olvidar")
+    void olvidar(@RequestBody Olvido datos) {
+        tramites.olvidar(datos.documento());
     }
 
     @GetMapping("/pendientes")

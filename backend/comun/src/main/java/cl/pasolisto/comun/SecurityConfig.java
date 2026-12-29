@@ -28,6 +28,7 @@ public class SecurityConfig {
                         .requestMatchers("/interno/**").hasRole("SERVICIO")
                         .requestMatchers("/api/pasajero/**").hasRole("TURISTA")
                         .requestMatchers(HttpMethod.PUT, "/api/cuenta").hasRole("TURISTA")
+                        .requestMatchers("/api/cuenta/eliminar").hasRole("TURISTA")
                         .requestMatchers("/api/control/**").hasRole("PDI")
                         .requestMatchers("/api/sag/**").hasRole("SAG")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

@@ -22,6 +22,7 @@ const POR_ROL: Record<Rol, Pregunta[]> = {
     [Apple, '¿Qué tengo que declarar al SAG?', 'Todos los animales y los productos de origen animal o vegetal, aunque lleve muy poco.'],
     [CircleX, 'Rechazaron mi trámite', 'Ábralo en Mis trámites, lea el motivo y use Corregir y enviar de nuevo. Sus datos ya estarán escritos.'],
     [FilePen, '¿Puedo seguir un borrador en otro equipo?', 'Sí. Entre con su cuenta y ábralo en Mis trámites, en Borradores.'],
+    [UserX, '¿Cómo elimino mi cuenta?', 'En Mis datos, al final. Si tiene trámites en revisión, espere la respuesta.'],
   ],
   PDI: [
     [ScanLine, '¿Cómo leo un código QR?', 'Abra Trámites y pase el lector. El folio se escribe solo y muestra el trámite.'],
@@ -41,6 +42,7 @@ const POR_ROL: Record<Rol, Pregunta[]> = {
     [FileSpreadsheet, 'El Excel tiene menos datos de los que espero', 'Baja lo que está en pantalla. Quite los filtros para tener todo.'],
     [Router, 'Un dispositivo no responde', 'Use Reiniciar. Si pide ajuste, use Calibrar.'],
     [UserPlus, 'Llegó un funcionario nuevo', 'Cree su cuenta en Usuarios. Él elige su contraseña en Olvidé mi contraseña, con su RUN y el correo que usted escribió.'],
+    [UserX, 'Alguien usó el documento de otra persona', 'Compruebe la identidad de quien reclama y elimine esa cuenta en Usuarios. Después la persona puede crear la suya.'],
     [UserX, 'Una persona no puede entrar', 'Revise en Usuarios que su cuenta esté activa. La contraseña la cambia ella misma desde la entrada.'],
   ],
 };

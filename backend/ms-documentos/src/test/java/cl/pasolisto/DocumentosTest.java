@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -235,6 +236,22 @@ class DocumentosTest {
         List<String> folios = new ArrayList<>(JsonPath.<List<String>>read(primera, "$[*].folio"));
         folios.addAll(JsonPath.<List<String>>read(segunda, "$[*].folio"));
         assertThat(folios).doesNotHaveDuplicates().contains("VH-T0", "VH-T100");
+    }
+
+    @Test
+    void alEliminarLaCuentaSeBorranLosDatosDeLaPersona() throws Exception {
+        Pase persona = new Pase("OLVIDO01", "Cuenta Temporal", Rol.TURISTA, null, false, null);
+        String enviado = leer(como(persona, post("/api/pasajero/tramites"), declaracion("Miel", false)), "$.folio");
+        String borrador = leer(como(persona, post("/api/pasajero/tramites"), vehiculo("JJKK66", 10, true)), "$.folio");
+        interno(get("/interno/personas/OLVIDO01/en-revision"), null).andExpect(content().string("1"));
+        como(SAG, post("/api/sag/declaraciones/" + enviado), "{\"aprobar\":true}").andExpect(status().isOk());
+        interno(get("/interno/personas/OLVIDO01/en-revision"), null).andExpect(content().string("0"));
+
+        interno(post("/interno/olvidar"), "{\"documento\":\"OLVIDO01\"}").andExpect(status().isOk());
+        assertThat(tramites.existsByFolio(borrador)).isFalse();
+        como(SAG, get("/api/sag/declaraciones/" + enviado), null).andExpect(jsonPath("$.pasajero", is("Cuenta eliminada")))
+                .andExpect(jsonPath("$.documento", is("ELIMINADO"))).andExpect(jsonPath("$.descripcion").isEmpty()).andExpect(jsonPath("$.producto", is("Miel")));
+        verify(buzon).enviar("ms-notificaciones", "/declaraciones/olvidar", List.of(enviado));
     }
 
     @Test

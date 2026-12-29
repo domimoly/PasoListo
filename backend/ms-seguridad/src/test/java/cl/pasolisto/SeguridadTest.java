@@ -8,16 +8,19 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import cl.pasolisto.clientes.Documentos;
 import cl.pasolisto.comun.Anotacion;
 import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Olvido;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import cl.pasolisto.modelo.Usuario;
@@ -54,6 +57,8 @@ class SeguridadTest {
 
     @MockitoBean
     private Buzon buzon;
+    @MockitoBean
+    private Documentos documentos;
     @Autowired
     private UsuarioRepository usuarios;
     @Autowired
@@ -177,6 +182,35 @@ class SeguridadTest {
         como(cuenta, put("/api/cuenta"), perfil.formatted("otro@ejemplo.cl", "mala")).andExpect(jsonPath("$.campos.clave").exists());
         como(cuenta, put("/api/cuenta"), perfil.formatted("otro@ejemplo.cl", "clave12345")).andExpect(jsonPath("$.correo", is("otro@ejemplo.cl")));
         verify(buzon).enviar(eq("ms-notificaciones"), eq("/correos"), argThat(m -> "T@ejemplo.cl".equals(((Mensaje) m).correo())));
+    }
+
+    @Test
+    void elPasajeroPuedeEliminarSuCuentaSiNadaEstaEnRevision() throws Exception {
+        String sesion = leer(registrar("PRUEBA09", "1990-01-01"), "$.token");
+        Pase cuenta = new Pase("PRUEBA09", "Cuenta Temporal", Rol.TURISTA, null, false, null);
+        como(cuenta, post("/api/cuenta/eliminar"), "{\"clave\":\"mala\"}").andExpect(jsonPath("$.campos.clave").exists());
+        when(documentos.enRevision("PRUEBA09")).thenReturn(1L);
+        como(cuenta, post("/api/cuenta/eliminar"), "{\"clave\":\"clave12345\"}").andExpect(status().isBadRequest());
+        pase(sesion).andExpect(status().isOk());
+
+        when(documentos.enRevision("PRUEBA09")).thenReturn(0L);
+        como(cuenta, post("/api/cuenta/eliminar"), "{\"clave\":\"clave12345\"}").andExpect(status().isNoContent());
+        pase(sesion).andExpect(status().isUnauthorized());
+        verify(buzon).enviar("ms-documentos", "/olvidar", new Olvido("PRUEBA09"));
+        verify(buzon).enviar("ms-notificaciones", "/olvidar", new Olvido("PRUEBA09"));
+        registrar("PRUEBA09", "1990-01-01").andExpect(status().isCreated());
+    }
+
+    @Test
+    void elAdministradorEliminaCuentasDePasajerosPeroNoDeFuncionarios() throws Exception {
+        registrar("PRUEBA10", "1990-01-01").andExpect(status().isCreated());
+        Long pasajero = usuarios.findByDocumento("PRUEBA10").orElseThrow().getId();
+        Long funcionaria = usuarios.findByDocumento("11111111-1").orElseThrow().getId();
+        como(PDI, post("/api/admin/usuarios/" + pasajero + "/eliminar"), null).andExpect(status().isForbidden());
+        como(ADMIN, post("/api/admin/usuarios/" + pasajero + "/eliminar"), null).andExpect(status().isNoContent());
+        assertThat(usuarios.existsByDocumento("PRUEBA10")).isFalse();
+        como(ADMIN, post("/api/admin/usuarios/" + funcionaria + "/eliminar"), null).andExpect(status().isBadRequest());
+        como(PDI, post("/api/cuenta/eliminar"), "{\"clave\":\"transito2026\"}").andExpect(status().isForbidden());
     }
 
     @Test

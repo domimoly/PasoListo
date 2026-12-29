@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -109,6 +110,25 @@ class NotificacionesTest {
         interno(post("/interno/alertas/SAG-100002/cerrar"), "{\"quien\":\"Pablo Molina Díaz\",\"resolucion\":\"Ingreso autorizado\"}").andExpect(status().isOk());
         como(SAG, get("/api/sag/alertas"), null).andExpect(jsonPath("$[?(@.folio=='SAG-100002')].resolucion", hasItem("Ingreso autorizado")));
         verify(buzon, never()).enviar(eq("ms-documentos"), any(), any());
+    }
+
+    @Test
+    void alEliminarLaCuentaNoQuedanSusMensajesNiSuNombre() throws Exception {
+        Pase persona = new Pase("OLVIDO01", "Camila Soto Rojas", Rol.TURISTA, null, false, null);
+        String correo = "{\"destino\":\"%s\",\"asunto\":\"Prueba de olvido\",\"texto\":\"Camila Soto Rojas declara miel.\",\"enlace\":\"/sag/declaraciones/SAG-100009\",\"fecha\":\"%s\"}";
+        alerta("SAG-100009", "Miel");
+        when(seguridad.persona("OLVIDO01")).thenReturn(new Seguridad.Persona("Camila Soto Rojas", "camila@ejemplo.cl"));
+        interno(post("/interno/correos"), correo.formatted("OLVIDO01", LocalDateTime.now()));
+        interno(post("/interno/correos"), correo.formatted("SAG", LocalDateTime.now()));
+        como(persona, get("/api/cuenta/mensajes"), null).andExpect(jsonPath("$", hasSize(1)));
+        como(SAG, get("/api/cuenta/mensajes"), null).andExpect(jsonPath("$[*].asunto", hasItem("Prueba de olvido")));
+
+        interno(post("/interno/olvidar"), "{\"documento\":\"OLVIDO01\"}").andExpect(status().isOk());
+        interno(post("/interno/declaraciones/olvidar"), "[\"SAG-100009\"]").andExpect(status().isOk());
+        como(persona, get("/api/cuenta/mensajes"), null).andExpect(jsonPath("$", hasSize(0)));
+        como(SAG, get("/api/cuenta/mensajes"), null).andExpect(jsonPath("$[*].asunto", not(hasItem("Prueba de olvido"))));
+        como(SAG, get("/api/sag/alertas"), null).andExpect(jsonPath("$[?(@.folio=='SAG-100009')].pasajero", hasItem("Cuenta eliminada")));
+        interno(post("/interno/alertas/SAG-100009/cerrar"), "{\"quien\":\"Pablo Molina Díaz\",\"resolucion\":\"Ingreso autorizado\"}");
     }
 
     @Test

@@ -2,10 +2,12 @@ package cl.pasolisto.controlador;
 
 import cl.pasolisto.comun.Carta;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Olvido;
 import cl.pasolisto.dto.Riesgo;
 import cl.pasolisto.servicio.AlertaService;
 import cl.pasolisto.servicio.Cartero;
 import cl.pasolisto.servicio.CorreoService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +31,16 @@ public class InternoController {
     @PostMapping("/correos")
     void correo(@RequestBody Mensaje mensaje) {
         correos.entregar(mensaje);
+    }
+
+    @PostMapping("/olvidar")
+    void olvidar(@RequestBody Olvido datos) {
+        correos.olvidar(datos.documento());
+    }
+
+    @PostMapping("/declaraciones/olvidar")
+    void olvidarDeclaraciones(@RequestBody List<String> folios) {
+        alertas.olvidar(folios);
     }
 
     @PostMapping("/cartas")

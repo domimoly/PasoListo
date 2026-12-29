@@ -18,6 +18,8 @@ public interface TramiteRepository extends JpaRepository<Tramite, Long> {
 
     boolean existsByFolio(String folio);
 
+    long countByDocumentoAndEstado(String documento, EstadoTramite estado);
+
     List<Tramite> findByDocumentoOrderByCreadoDesc(String documento);
 
     List<Tramite> findByTipoAndEstadoInOrderByCreadoDescIdDesc(TipoTramite tipo, Collection<EstadoTramite> estados, Pageable parte);

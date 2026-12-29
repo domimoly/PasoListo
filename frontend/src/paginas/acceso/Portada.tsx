@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, CircleHelp, Search } from 'lucide-react';
+import { ArrowLeft, CircleHelp, Search, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import Accesibilidad from '../../componentes/Accesibilidad';
 import Logo from '../../componentes/Logo';
@@ -7,13 +7,14 @@ import Logo from '../../componentes/Logo';
 const MAS = [
   { a: '/consultar', texto: 'Consultar un folio', icono: Search },
   { a: '/ayuda', texto: 'Ayuda', icono: CircleHelp },
+  { a: '/privacidad', texto: 'Privacidad', icono: ShieldCheck },
 ];
 
 export default function Portada({ volver = false, children }: { volver?: boolean; children: ReactNode }) {
   const { pathname } = useLocation();
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <section className="relative flex flex-col justify-between gap-10 overflow-hidden bg-[#1d3557] px-6 pt-6 pb-28 text-white lg:w-[52%] lg:px-14 lg:pt-12 lg:pb-12">
+      <header className="relative flex flex-col justify-between gap-10 overflow-hidden bg-[#1d3557] px-6 pt-6 pb-28 text-white lg:w-[52%] lg:px-14 lg:pt-12 lg:pb-12">
         <Logo className="h-12 self-start lg:h-16" />
         <div className="relative z-10 max-w-xl lg:mb-auto lg:pt-20">
           <p className="text-4xl leading-none font-extrabold tracking-tight lg:text-7xl">Cruce la frontera con todo listo</p>
@@ -25,7 +26,7 @@ export default function Portada({ volver = false, children }: { volver?: boolean
           <path fill="#a8dadc" d="m380 20 130 160-60 120H330l80-150zM150 120l70 80-30 100h-60l50-110zM590 90l210 210H650l-20-110z" />
           <path fill="#e63946" d="M0 300h800v40H0z" />
         </svg>
-      </section>
+      </header>
       <div className="flex flex-1 flex-col px-6 lg:px-14">
         <div className="flex justify-end pt-3 lg:pt-6"><Accesibilidad className="font-semibold" /></div>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">

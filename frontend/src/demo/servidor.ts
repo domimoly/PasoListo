@@ -30,6 +30,7 @@ const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /cuenta': (p) => cuentas.publica(p.quien),
   'PUT /cuenta': (p) => cuentas.editar(p.quien, p.datos),
   'PUT /cuenta/clave': (p) => cuentas.cambiarClave(p.quien, p.datos),
+  'POST /cuenta/eliminar': (p) => cuentas.eliminarMia(p.quien, p.datos),
   'GET /cuenta/mensajes': (p) => cuentas.mensajes(p.quien),
 
   'GET /pasajero/tramites': (p) => tramites.deCuenta(p.quien),
@@ -69,6 +70,7 @@ const RUTAS: Record<string, (p: Pedido) => unknown> = {
   'GET /admin/usuarios': (p) => parte(cuentas.usuarios(), p),
   'POST /admin/usuarios': (p) => cuentas.crear(p.quien, p.datos),
   'POST /admin/usuarios/:/activo': (p) => cuentas.activar(p.quien, p.id, p.datos.activo),
+  'POST /admin/usuarios/:/eliminar': (p) => cuentas.eliminar(p.quien, p.id),
   'GET /admin/dispositivos': () => base.dispositivos,
   'POST /admin/dispositivos/:/probar': (p) => cruces.usarDispositivo(p.quien, p.id, 'probar'),
   'POST /admin/dispositivos/:/calibrar': (p) => cruces.usarDispositivo(p.quien, p.id, 'calibrar'),

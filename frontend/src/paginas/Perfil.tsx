@@ -10,6 +10,7 @@ import { dia, documento, momento, PAISES, ROLES } from '../util/textos';
 import { useDatos } from '../util/useDatos';
 import { useFormulario } from '../util/useFormulario';
 import { nombreValido } from '../util/validaciones';
+import MisDerechos from './MisDerechos';
 
 const SIN_CLAVE = { actual: '', clave: '', repetida: '' };
 
@@ -111,6 +112,7 @@ export default function Perfil() {
         <button type="submit" className="boton min-h-14" disabled={f.enviando}>Guardar <Save aria-hidden className="size-5" /></button>
       </form>
       <CambiarClave />
+      <MisDerechos />
     </>
   );
 }

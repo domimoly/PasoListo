@@ -72,4 +72,10 @@ public class AccesoController {
     Acceso.Sesion cambiarClave(@AuthenticationPrincipal Pase pase, @Valid @RequestBody Acceso.CambioClave datos) {
         return acceso.cambiarClave(acceso.cuenta(pase), datos);
     }
+
+    @PostMapping("/cuenta/eliminar")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void eliminar(@AuthenticationPrincipal Pase pase, @Valid @RequestBody Acceso.Eliminar datos) {
+        acceso.eliminar(acceso.cuenta(pase), datos.clave());
+    }
 }

@@ -4,6 +4,7 @@ import cl.pasolisto.comun.Auditor;
 import cl.pasolisto.comun.Buzon;
 import cl.pasolisto.comun.ErrorApi;
 import cl.pasolisto.comun.Mensaje;
+import cl.pasolisto.comun.Olvido;
 import cl.pasolisto.comun.Partes;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.dto.Novedades;
@@ -68,6 +69,12 @@ public class AlertaService {
 
     public void cerrarPorTramite(String folio, String quien, String resolucion) {
         alertas.findByFolioAndEstadoNot(folio, EstadoAlerta.RESUELTA).forEach(a -> cerrar(a, quien, resolucion));
+    }
+
+    @Transactional
+    public void olvidar(List<String> folios) {
+        alertas.findByFolioIn(folios).forEach(a -> a.setPasajero(Olvido.NOMBRE));
+        correos.olvidarDeclaraciones(folios);
     }
 
     @Transactional

@@ -155,6 +155,20 @@ public class TramiteService {
         });
     }
 
+    public long enRevision(String documento) {
+        return tramites.countByDocumentoAndEstado(documento, EstadoTramite.PENDIENTE);
+    }
+
+    @Transactional
+    public void olvidar(String documento) {
+        List<Tramite> suyos = tramites.findByDocumentoOrderByCreadoDesc(documento);
+        tramites.deleteAll(suyos.stream().filter(t -> t.getEstado() == EstadoTramite.BORRADOR).toList());
+        List<Tramite> enviados = suyos.stream().filter(t -> t.getEstado() != EstadoTramite.BORRADOR).toList();
+        enviados.forEach(Tramite::olvidarPersonas);
+        tramites.saveAll(enviados);
+        avisos.olvidados(enviados.stream().filter(t -> t.getTipo() == TipoTramite.SAG).map(Tramite::getFolio).toList());
+    }
+
     public long pendientes(TipoTramite tipo) {
         return tramites.countByTipoAndEstado(tipo, EstadoTramite.PENDIENTE);
     }

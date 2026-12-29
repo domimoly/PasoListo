@@ -143,3 +143,32 @@ export function activar(admin: Cuenta, id: number, activo: boolean) {
   anotar(admin, activo ? 'Activó una cuenta' : 'Desactivó una cuenta', cuenta.nombre);
   return publica(cuenta);
 }
+
+function olvidar(cuenta: Cuenta) {
+  if (cuenta.rol !== 'TURISTA') throw invalido('Las cuentas de funcionarios no se eliminan. Puede desactivarla.');
+  const suyos = base.tramites.filter((t) => t.documento === cuenta.documento);
+  if (suyos.some((t) => t.estado === 'PENDIENTE')) throw invalido('La cuenta tiene trámites en revisión. Se puede eliminar cuando los respondan.');
+  const enviados = suyos.filter((t) => t.estado !== 'BORRADOR');
+  const folios = enviados.map((t) => t.folio);
+  enviados.forEach((t) => Object.assign(t, {
+    documento: 'ELIMINADO', pasajero: 'Cuenta eliminada', patente: null, numeroCertificado: null, descripcion: null,
+    menor: null, documentoMenor: null, nacimientoMenor: null, folioNotarial: null, notaria: null,
+  }));
+  base.tramites = base.tramites.filter((t) => t.documento !== cuenta.documento);
+  base.correos = base.correos.filter((c) => c.destino !== cuenta.documento && !folios.some((f) => c.enlace === `/sag/declaraciones/${f}`));
+  base.alertas.filter((a) => folios.includes(a.folio)).forEach((a) => { a.pasajero = 'Cuenta eliminada'; });
+  base.cuentas = base.cuentas.filter((c) => c !== cuenta);
+}
+
+export function eliminarMia(cuenta: Cuenta, { clave }: { clave: string }) {
+  if (cuenta.clave !== clave) throw campos({ clave: 'La contraseña actual no es correcta.' });
+  olvidar(cuenta);
+  anotar(cuenta, 'Eliminó su cuenta');
+}
+
+export function eliminar(admin: Cuenta, id: number) {
+  const cuenta = base.cuentas.find((c) => c.id === id);
+  if (!cuenta) throw noExiste('Esa cuenta no existe.');
+  olvidar(cuenta);
+  anotar(admin, 'Eliminó una cuenta de pasajero');
+}

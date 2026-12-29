@@ -10,6 +10,7 @@ import Recuperar from './paginas/acceso/Recuperar';
 import Ayuda from './paginas/Ayuda';
 import Mensajes from './paginas/Mensajes';
 import Perfil from './paginas/Perfil';
+import Privacidad from './paginas/Privacidad';
 import Portada from './paginas/acceso/Portada';
 import Controles from './paginas/control/Controles';
 import Identidad from './paginas/control/Identidad';
@@ -61,6 +62,7 @@ function Rutas() {
         <Route key={ruta} path={ruta} element={sesion ? <Navigate to={INICIO[sesion.rol]} replace /> : <Entrar funcionario={ruta !== '/'} />} />
       ))}
       {!sesion && <Route path="/ayuda" element={<Portada volver><Ayuda /></Portada>} />}
+      <Route path="/privacidad" element={<Portada volver><Privacidad /></Portada>} />
       <Route path="/crear-cuenta" element={<CrearCuenta />} />
       <Route path="/recuperar" element={<Recuperar />} />
       <Route path="/consultar" element={<Consultar />} />
