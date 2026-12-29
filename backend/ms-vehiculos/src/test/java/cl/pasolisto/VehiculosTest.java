@@ -1,5 +1,6 @@
 package cl.pasolisto;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
@@ -20,7 +21,9 @@ import cl.pasolisto.comun.Firma;
 import cl.pasolisto.comun.Pase;
 import cl.pasolisto.comun.Rol;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +63,26 @@ class VehiculosTest {
 
     private static String leer(ResultActions r, String ruta) throws Exception {
         return JsonPath.read(r.andReturn().getResponse().getContentAsString(), ruta).toString();
+    }
+
+    @Test
+    void laEsperaEstimadaSeEquivocaMenosQueElPromedio() throws Exception {
+        String precision = como(ADMIN, get("/api/admin/esperas"), null).andExpect(jsonPath("$", hasSize(3))).andReturn().getResponse().getContentAsString();
+        for (int i = 0; i < 3; i++) {
+            double error = JsonPath.<Number>read(precision, "$[" + i + "].error").doubleValue();
+            assertThat(error).isPositive().isLessThan(JsonPath.<Number>read(precision, "$[" + i + "].errorPromedio").doubleValue());
+        }
+        como(PDI, get("/api/admin/esperas"), null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laTardeTieneMasEsperaQueLaManana() throws Exception {
+        String dia = como(PDI, get("/api/esperas?paso=Los Libertadores&fecha=" + LocalDate.now().plusDays(3)), null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<Integer> tarde = JsonPath.read(dia, "$.horas[?(@.hora==15)].minutos");
+        List<Integer> manana = JsonPath.read(dia, "$.horas[?(@.hora==9)].minutos");
+        assertThat(tarde.get(0)).isGreaterThan(manana.get(0));
+        como(PDI, get("/api/esperas?paso=Otro&fecha=2026-01-01"), null).andExpect(status().isBadRequest());
     }
 
     @Test

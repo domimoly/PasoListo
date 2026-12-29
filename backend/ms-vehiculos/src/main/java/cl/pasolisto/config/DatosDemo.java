@@ -80,7 +80,7 @@ public class DatosDemo implements CommandLineRunner {
     private Transito transito(LocalDateTime hora, LocalDateTime ahora, boolean observado) {
         double r = azar.nextDouble();
         int paso = r < 0.55 ? 0 : r < 0.82 ? 1 : 2;
-        int demora = Math.max(10, (int) (MINUTOS[paso] + azar.nextGaussian() * 6));
+        int demora = demora(MINUTOS[paso], hora);
         int clase = azar.nextInt(100);
         boolean camion = clase < 55;
         BigDecimal peso = camion ? BigDecimal.valueOf(80 + azar.nextInt(220), 1) : null;
@@ -116,6 +116,13 @@ public class DatosDemo implements CommandLineRunner {
             t.agregar(hora.plusMinutes(demora), rechazado ? "Cruce rechazado" : "Salida autorizada", !rechazado ? "Documentos en regla." : camion ? "El peso no coincide con el manifiesto." : "Llevaba equipaje sin declarar.", rechazado);
         }
         return t;
+    }
+
+    // Más fila después de almuerzo y los fines de semana
+    private int demora(int base, LocalDateTime hora) {
+        double fila = 0.6 + 1.2 * Math.exp(-Math.pow(hora.getHour() - 15, 2) / 18.0);
+        double finde = hora.getDayOfWeek().getValue() >= 6 ? 1.4 : 1;
+        return Math.max(6, (int) Math.round(base * fila * finde + azar.nextGaussian() * 6));
     }
 
     private static String texto(BigDecimal n) {

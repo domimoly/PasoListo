@@ -1,5 +1,6 @@
 import { Car } from 'lucide-react';
 import Campo, { Opciones } from '../../componentes/Campo';
+import MejorHora from '../../componentes/MejorHora';
 import { CRUCES, documentosPara, PAISES, PASOS, VEHICULOS } from '../../util/textos';
 import { errorCruce, patenteValida } from '../../util/validaciones';
 import Formulario from './Formulario';
@@ -49,6 +50,7 @@ export default function FormularioVehiculo() {
         <Campo etiqueta="Fecha del cruce" type="date" {...f.campo('fecha')} />
         <Campo etiqueta="Días de estadía" inputMode="numeric" maxLength={3} ayuda="Máximo 179 días" {...f.campo('dias')} />
       </div>
+      {d.paso && !errorCruce(d.fecha) && <MejorHora key={d.paso + d.fecha} paso={d.paso} fecha={d.fecha} />}
     </Formulario>
   );
 }
